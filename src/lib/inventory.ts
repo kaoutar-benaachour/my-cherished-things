@@ -5,6 +5,13 @@ export interface InventoryItem {
   quantity: number;
   location: string;
   notes: string;
+  photos: string[]; // base64 data URLs stored in localStorage
+  date: string; // date of acquisition / entry
+  clientCompany: string;
+  reference: string;
+  articlePrice: number;
+  clientCode: string;
+  clientPhone: string;
   createdAt: string;
 }
 
@@ -69,4 +76,11 @@ export function deleteItem(id: string) {
 export function updateItem(id: string, updates: Partial<Omit<InventoryItem, "id" | "createdAt">>) {
   const items = getItems().map((i) => (i.id === id ? { ...i, ...updates } : i));
   saveItems(items);
+}
+
+export function formatCurrency(amount: number): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+  }).format(amount);
 }
