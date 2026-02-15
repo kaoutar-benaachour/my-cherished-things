@@ -1,4 +1,5 @@
 import { useInventory } from "@/hooks/useInventory";
+import { seedMockData } from "@/lib/mockData";
 import { StatsBar } from "@/components/inventory/StatsBar";
 import { SearchAndFilter } from "@/components/inventory/SearchAndFilter";
 import { AddItemDialog } from "@/components/inventory/AddItemDialog";
@@ -8,7 +9,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { LogOut, LayoutGrid, List } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { formatCurrency } from "@/lib/inventory";
 
 const Index = () => {
@@ -25,6 +26,10 @@ const Index = () => {
   } = useInventory();
   const { logout, user } = useAuth();
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+
+  useEffect(() => {
+    seedMockData();
+  }, []);
 
   return (
     <div className="min-h-screen bg-background">
