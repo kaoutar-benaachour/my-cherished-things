@@ -7,7 +7,9 @@ import { EmptyState } from "@/components/inventory/EmptyState";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { LogOut } from "lucide-react";
+import { LogOut, LayoutGrid, List } from "lucide-react";
+import { useState } from "react";
+import { formatCurrency } from "@/lib/inventory";
 
 const Index = () => {
   const {
@@ -22,47 +24,78 @@ const Index = () => {
     remove,
   } = useInventory();
   const { logout, user } = useAuth();
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5 sm:px-6">
-          <div>
-            <h1 className="font-display text-2xl text-foreground">My Inventory</h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              {user?.email}
-            </p>
+      {/* Professional header */}
+      <header className="border-b bg-card shadow-card">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground font-display text-lg">
+              I
+            </div>
+            <div>
+              <h1 className="font-display text-xl text-foreground leading-tight">Inventory Manager</h1>
+              <p className="text-xs text-muted-foreground">{user?.email}</p>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <AddItemDialog onAdd={add} />
-            <Button variant="ghost" size="icon" onClick={logout} title="Sign out">
+            <Button variant="ghost" size="icon" onClick={logout} title="Sign out" className="text-muted-foreground">
               <LogOut className="h-4 w-4" />
             </Button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
         <StatsBar
           totalItems={stats.totalItems}
           totalQuantity={stats.totalQuantity}
           categories={stats.categories}
         />
 
-        <SearchAndFilter
-          search={search}
-          onSearchChange={setSearch}
-          categories={categories}
-          categoryFilter={categoryFilter}
-          onCategoryChange={setCategoryFilter}
-        />
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex-1">
+            <SearchAndFilter
+              search={search}
+              onSearchChange={setSearch}
+              categories={categories}
+              categoryFilter={categoryFilter}
+              onCategoryChange={setCategoryFilter}
+            />
+          </div>
+          <div className="hidden sm:flex items-center rounded-lg border bg-card p-1">
+            <Button
+              variant={viewMode === "grid" ? "secondary" : "ghost"}
+              size="icon"
+              className="h-8 w-8"
+              onClick={() => setViewMode("grid")}
+            >
+              <LayoutGrid className="h-4 w-4" />
+            </Button>
+            <Button
+              variant={viewMode === "list" ? "secondary" : "ghost"}
+              size="icon"
+              className="h-8 w-8"
+              onClick={() => setViewMode("list")}
+            >
+              <List className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
 
         {items.length === 0 ? (
           <EmptyState hasFilter={!!search || categoryFilter !== "All"} />
         ) : (
           <motion.div
             layout
-            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+            className={
+              viewMode === "grid"
+                ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                : "flex flex-col gap-3"
+            }
           >
             <AnimatePresence mode="popLayout">
               {items.map((item, i) => (
@@ -70,6 +103,13 @@ const Index = () => {
               ))}
             </AnimatePresence>
           </motion.div>
+        )}
+
+        {/* Footer summary */}
+        {items.length > 0 && (
+          <div className="border-t pt-4 text-center text-xs text-muted-foreground">
+            Showing {items.length} item{items.length !== 1 ? "s" : ""}
+          </div>
         )}
       </main>
     </div>
