@@ -69,5 +69,6 @@ export function useInventory() {
     add,
     remove,
     update,
+    refresh,
   };
 }

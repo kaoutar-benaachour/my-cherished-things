@@ -23,13 +23,15 @@ const Index = () => {
     stats,
     add,
     remove,
+    refresh,
   } = useInventory();
   const { logout, user } = useAuth();
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   useEffect(() => {
     seedMockData();
-  }, []);
+    refresh();
+  }, [refresh]);
 
   return (
     <div className="min-h-screen bg-background">
