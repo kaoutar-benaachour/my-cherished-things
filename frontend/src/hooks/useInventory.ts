@@ -52,7 +52,6 @@ export function useInventory() {
   const stats = useMemo(() => {
     return {
       totalItems: items.length,
-      totalQuantity: items.reduce((sum, i) => sum + i.quantity, 0),
       categories: new Set(items.map((i) => i.category)).size,
     };
   }, [items]);

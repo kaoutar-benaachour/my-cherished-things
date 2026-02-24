@@ -1,23 +1,21 @@
-import { Package, Layers, Tag } from "lucide-react";
+import { Package, Tag } from "lucide-react";
 import { motion } from "framer-motion";
 
 interface StatsBarProps {
   totalItems: number;
-  totalQuantity: number;
   categories: number;
 }
 
 const stats = [
   { key: "items", label: "Items", icon: Package },
-  { key: "quantity", label: "Total Qty", icon: Layers },
   { key: "categories", label: "Categories", icon: Tag },
 ] as const;
 
-export function StatsBar({ totalItems, totalQuantity, categories }: StatsBarProps) {
-  const values = { items: totalItems, quantity: totalQuantity, categories };
+export function StatsBar({ totalItems, categories }: StatsBarProps) {
+  const values = { items: totalItems, categories };
 
   return (
-    <div className="grid grid-cols-3 gap-3">
+    <div className="grid grid-cols-2 gap-3">
       {stats.map((stat, i) => (
         <motion.div
           key={stat.key}

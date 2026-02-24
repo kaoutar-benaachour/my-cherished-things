@@ -2,7 +2,6 @@ export interface InventoryItem {
   id: string;
   name: string;
   category: string;
-  quantity: number;
   location: string;
   notes: string;
   photos: string[]; // base64 data URLs stored in localStorage

@@ -4,7 +4,6 @@ const MOCK_ITEMS: Omit<InventoryItem, "id" | "createdAt">[] = [
   {
     name: "MacBook Pro 16\"",
     category: "Electronics",
-    quantity: 2,
     location: "Office A",
     notes: "M3 Max, 64GB RAM. Company-issued laptops for the dev team.",
     photos: [],
@@ -18,7 +17,6 @@ const MOCK_ITEMS: Omit<InventoryItem, "id" | "createdAt">[] = [
   {
     name: "Standing Desk",
     category: "Furniture",
-    quantity: 5,
     location: "Warehouse B",
     notes: "Electric height-adjustable, white oak finish.",
     photos: [],
@@ -32,7 +30,6 @@ const MOCK_ITEMS: Omit<InventoryItem, "id" | "createdAt">[] = [
   {
     name: "Wireless Mouse MX Master",
     category: "Electronics",
-    quantity: 12,
     location: "Office A",
     notes: "Ergonomic, USB-C charging.",
     photos: [],
@@ -46,7 +43,6 @@ const MOCK_ITEMS: Omit<InventoryItem, "id" | "createdAt">[] = [
   {
     name: "Office Chair Aeron",
     category: "Furniture",
-    quantity: 3,
     location: "Warehouse B",
     notes: "Size B, fully loaded. Remastered edition.",
     photos: [],
@@ -60,7 +56,6 @@ const MOCK_ITEMS: Omit<InventoryItem, "id" | "createdAt">[] = [
   {
     name: "Winter Jacket – Navy",
     category: "Clothing",
-    quantity: 20,
     location: "Storage Room 3",
     notes: "Branded company merch, sizes M–XL.",
     photos: [],
@@ -74,7 +69,6 @@ const MOCK_ITEMS: Omit<InventoryItem, "id" | "createdAt">[] = [
   {
     name: "4K Monitor 27\"",
     category: "Electronics",
-    quantity: 4,
     location: "Office A",
     notes: "IPS panel, USB-C hub built in.",
     photos: [],
@@ -88,7 +82,6 @@ const MOCK_ITEMS: Omit<InventoryItem, "id" | "createdAt">[] = [
   {
     name: "Cordless Drill Set",
     category: "Tools",
-    quantity: 2,
     location: "Workshop",
     notes: "20V, includes 2 batteries and 30-piece bit set.",
     photos: [],
@@ -102,7 +95,6 @@ const MOCK_ITEMS: Omit<InventoryItem, "id" | "createdAt">[] = [
   {
     name: "Espresso Machine",
     category: "Kitchen",
-    quantity: 1,
     location: "Break Room",
     notes: "Semi-automatic, dual boiler. Staff favourite.",
     photos: [],

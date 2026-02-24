@@ -12,7 +12,6 @@ interface ItemCardProps {
 
 export function ItemCard({ item, onDelete, index }: ItemCardProps) {
   const emoji = CATEGORY_ICONS[item.category] || "📦";
-  const totalPrice = item.articlePrice * item.quantity;
   const navigate = useNavigate();
 
   return (
@@ -82,23 +81,15 @@ export function ItemCard({ item, onDelete, index }: ItemCardProps) {
 
         {/* Price info */}
         {item.articlePrice > 0 && (
-          <div className="mt-3 flex items-baseline gap-2">
+          <div className="mt-3">
             <span className="text-lg font-bold text-foreground">
-              {formatCurrency(totalPrice)}
+              {formatCurrency(item.articlePrice)}
             </span>
-            {item.quantity > 1 && (
-              <span className="text-xs text-muted-foreground">
-                ({formatCurrency(item.articlePrice)} × {item.quantity})
-              </span>
-            )}
           </div>
         )}
 
         {/* Meta row */}
         <div className="mt-auto pt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          {item.quantity > 0 && !item.articlePrice && (
-            <span className="font-medium">Qty: <span className="text-foreground">{item.quantity}</span></span>
-          )}
           {item.date && (
             <span className="flex items-center gap-1">
               <Calendar className="h-3 w-3" />

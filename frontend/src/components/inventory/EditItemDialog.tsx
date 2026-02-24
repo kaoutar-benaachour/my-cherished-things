@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { InventoryItem, CATEGORIES, formatCurrency } from "@/lib/inventory";
+import { InventoryItem, CATEGORIES } from "@/lib/inventory";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
@@ -22,7 +22,6 @@ export function EditItemDialog({ item, onUpdate }: EditItemDialogProps) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(item.name);
   const [category, setCategory] = useState(item.category);
-  const [quantity, setQuantity] = useState(String(item.quantity));
   const [location, setLocation] = useState(item.location);
   const [notes, setNotes] = useState(item.notes);
   const [photos, setPhotos] = useState<string[]>(item.photos);
@@ -35,16 +34,13 @@ export function EditItemDialog({ item, onUpdate }: EditItemDialogProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const qty = Math.max(1, parseInt(quantity) || 1);
   const price = parseFloat(articlePrice) || 0;
-  const totalPrice = price * qty;
 
   // Reset to current item values when opening
   const handleOpenChange = (isOpen: boolean) => {
     if (isOpen) {
       setName(item.name);
       setCategory(item.category);
-      setQuantity(String(item.quantity));
       setLocation(item.location);
       setNotes(item.notes);
       setPhotos([...item.photos]);
@@ -78,7 +74,6 @@ export function EditItemDialog({ item, onUpdate }: EditItemDialogProps) {
     onUpdate({
       name: name.trim(),
       category,
-      quantity: qty,
       location: location.trim(),
       notes: notes.trim(),
       photos,
@@ -155,22 +150,10 @@ export function EditItemDialog({ item, onUpdate }: EditItemDialogProps) {
             </div>
           </div>
 
-          {/* Quantity & Price */}
-          <div className="grid grid-cols-3 gap-3">
-            <div className="space-y-2">
-              <Label htmlFor="edit-quantity">Quantity</Label>
-              <Input id="edit-quantity" type="number" min="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="edit-price">Unit Price</Label>
-              <Input id="edit-price" type="number" min="0" step="0.01" value={articlePrice} onChange={(e) => setArticlePrice(e.target.value)} />
-            </div>
-            <div className="space-y-2">
-              <Label>Total</Label>
-              <div className="flex h-9 items-center rounded-md bg-muted px-3 text-sm font-medium text-foreground">
-                {formatCurrency(totalPrice)}
-              </div>
-            </div>
+          {/* Price */}
+          <div className="space-y-2">
+            <Label htmlFor="edit-price">Price</Label>
+            <Input id="edit-price" type="number" min="0" step="0.01" value={articlePrice} onChange={(e) => setArticlePrice(e.target.value)} />
           </div>
 
           {/* Client Info */}

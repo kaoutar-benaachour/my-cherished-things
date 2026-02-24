@@ -19,13 +19,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Plus, ImagePlus, X } from "lucide-react";
-import { formatCurrency } from "@/lib/inventory";
 
 interface AddItemDialogProps {
   onAdd: (item: {
     name: string;
     category: string;
-    quantity: number;
     location: string;
     notes: string;
     photos: string[];
@@ -42,7 +40,6 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [category, setCategory] = useState<string>(CATEGORIES[0]);
-  const [quantity, setQuantity] = useState("1");
   const [location, setLocation] = useState("");
   const [notes, setNotes] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
@@ -54,14 +51,11 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
   const [clientPhone, setClientPhone] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const qty = Math.max(1, parseInt(quantity) || 1);
   const price = parseFloat(articlePrice) || 0;
-  const totalPrice = price * qty;
 
   const reset = () => {
     setName("");
     setCategory(CATEGORIES[0]);
-    setQuantity("1");
     setLocation("");
     setNotes("");
     setPhotos([]);
@@ -97,7 +91,6 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
     onAdd({
       name: name.trim(),
       category,
-      quantity: qty,
       location: location.trim(),
       notes: notes.trim(),
       photos,
@@ -210,36 +203,18 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
             </div>
           </div>
 
-          {/* Quantity & Article Price */}
-          <div className="grid grid-cols-3 gap-3">
-            <div className="space-y-2">
-              <Label htmlFor="quantity">Quantity</Label>
-              <Input
-                id="quantity"
-                type="number"
-                min="1"
-                value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="articlePrice">Unit Price</Label>
-              <Input
-                id="articlePrice"
-                type="number"
-                min="0"
-                step="0.01"
-                value={articlePrice}
-                onChange={(e) => setArticlePrice(e.target.value)}
-                placeholder="0.00"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Total Price</Label>
-              <div className="flex h-9 items-center rounded-md bg-muted px-3 text-sm font-medium text-foreground">
-                {formatCurrency(totalPrice)}
-              </div>
-            </div>
+          {/* Price */}
+          <div className="space-y-2">
+            <Label htmlFor="articlePrice">Price</Label>
+            <Input
+              id="articlePrice"
+              type="number"
+              min="0"
+              step="0.01"
+              value={articlePrice}
+              onChange={(e) => setArticlePrice(e.target.value)}
+              placeholder="0.00"
+            />
           </div>
 
           {/* Client Info */}

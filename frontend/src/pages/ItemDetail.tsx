@@ -29,7 +29,6 @@ const ItemDetail = () => {
   }
 
   const emoji = CATEGORY_ICONS[item.category] || "📦";
-  const totalPrice = item.articlePrice * item.quantity;
 
   const handleDelete = () => {
     remove(item.id);
@@ -88,21 +87,9 @@ const ItemDetail = () => {
             {/* Pricing card */}
             <div className="rounded-xl border bg-card p-6 shadow-card">
               <h2 className="mb-4 font-display text-sm uppercase tracking-wider text-muted-foreground">Pricing</h2>
-              <div className="space-y-3">
-                <div className="flex items-baseline justify-between">
-                  <span className="text-sm text-muted-foreground">Unit Price</span>
-                  <span className="text-lg font-semibold text-foreground">{formatCurrency(item.articlePrice)}</span>
-                </div>
-                <div className="flex items-baseline justify-between">
-                  <span className="text-sm text-muted-foreground">Quantity</span>
-                  <span className="text-lg font-semibold text-foreground">{item.quantity}</span>
-                </div>
-                <div className="border-t pt-3">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-sm font-medium text-muted-foreground">Total</span>
-                    <span className="text-2xl font-bold text-primary">{formatCurrency(totalPrice)}</span>
-                  </div>
-                </div>
+              <div className="flex items-baseline justify-between">
+                <span className="text-sm text-muted-foreground">Price</span>
+                <span className="text-2xl font-bold text-primary">{formatCurrency(item.articlePrice)}</span>
               </div>
             </div>
 
