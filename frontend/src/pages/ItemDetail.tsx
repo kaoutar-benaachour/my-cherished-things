@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { getItems, CATEGORY_ICONS, formatCurrency } from "@/lib/inventory";
+import { CATEGORY_ICONS, formatCurrency } from "@/lib/inventory";
 import { useInventory } from "@/hooks/useInventory";
 import { Button } from "@/components/ui/button";
 import { EditItemDialog } from "@/components/inventory/EditItemDialog";
@@ -45,7 +45,7 @@ const ItemDetail = () => {
             <ArrowLeft className="h-4 w-4" /> Back
           </Button>
           <div className="flex items-center gap-2">
-            <EditItemDialog item={item} onUpdate={(updates) => update(item.id, updates)} />
+            <EditItemDialog item={item} onUpdate={(id, formData) => update(id, formData)} />
             <Button variant="outline" size="sm" className="gap-2 text-destructive hover:bg-destructive hover:text-destructive-foreground" onClick={handleDelete}>
               <Trash2 className="h-3.5 w-3.5" /> Delete
             </Button>
@@ -59,11 +59,11 @@ const ItemDetail = () => {
           {item.photos && item.photos.length > 0 && (
             <div className="mb-8 overflow-hidden rounded-xl border bg-card shadow-card">
               {item.photos.length === 1 ? (
-                <img src={item.photos[0]} alt={item.name} className="h-72 w-full object-cover sm:h-96" />
+                <img src={item.photos[0].url} alt={item.name} className="max-h-[500px] w-full object-contain bg-muted/30" />
               ) : (
                 <div className="grid grid-cols-2 gap-0.5 sm:grid-cols-3">
-                  {item.photos.map((photo, i) => (
-                    <img key={i} src={photo} alt="" className="h-48 w-full object-cover sm:h-64" />
+                  {item.photos.map((photo) => (
+                    <img key={photo.id} src={photo.url} alt="" className="h-48 w-full object-contain bg-muted/30 sm:h-64" />
                   ))}
                 </div>
               )}

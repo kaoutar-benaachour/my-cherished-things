@@ -1,35 +1,47 @@
 import { useState, useCallback, useMemo } from "react";
-import { getItems, addItem, deleteItem, updateItem, InventoryItem } from "@/lib/inventory";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { InventoryItem } from "@/lib/inventory";
 
 export function useInventory() {
-  const [items, setItems] = useState<InventoryItem[]>(getItems);
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
 
-  const refresh = useCallback(() => setItems(getItems()), []);
+  const { data: items = [], isLoading } = useQuery<InventoryItem[]>({
+    queryKey: ["items"],
+    queryFn: () => api.get("/items"),
+  });
+
+  const addMutation = useMutation({
+    mutationFn: (formData: FormData) => api.upload("/items", formData),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["items"] }),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, formData }: { id: string; formData: FormData }) =>
+      api.upload(`/items/${id}`, formData, "PUT"),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["items"] }),
+  });
+
+  const removeMutation = useMutation({
+    mutationFn: (id: string) => api.del(`/items/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["items"] }),
+  });
 
   const add = useCallback(
-    (item: Omit<InventoryItem, "id" | "createdAt">) => {
-      addItem(item);
-      refresh();
-    },
-    [refresh]
+    (formData: FormData) => addMutation.mutate(formData),
+    [addMutation]
   );
 
   const remove = useCallback(
-    (id: string) => {
-      deleteItem(id);
-      refresh();
-    },
-    [refresh]
+    (id: string) => removeMutation.mutate(id),
+    [removeMutation]
   );
 
   const update = useCallback(
-    (id: string, updates: Partial<Omit<InventoryItem, "id" | "createdAt">>) => {
-      updateItem(id, updates);
-      refresh();
-    },
-    [refresh]
+    (id: string, formData: FormData) => updateMutation.mutate({ id, formData }),
+    [updateMutation]
   );
 
   const filtered = useMemo(() => {
@@ -59,6 +71,7 @@ export function useInventory() {
   return {
     items: filtered,
     allItems: items,
+    isLoading,
     search,
     setSearch,
     categoryFilter,
@@ -68,6 +81,5 @@ export function useInventory() {
     add,
     remove,
     update,
-    refresh,
   };
 }

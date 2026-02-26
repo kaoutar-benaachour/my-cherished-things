@@ -1,0 +1,88 @@
+import { Request, Response } from "express";
+import { AppError } from "../lib/errors.js";
+import * as itemsService from "../services/items.service.js";
+
+export async function list(req: Request, res: Response) {
+  const { search, category } = req.query;
+  const items = await itemsService.listItems(
+    req.user!.userId,
+    search as string | undefined,
+    category as string | undefined
+  );
+  res.json(items);
+}
+
+export async function getOne(req: Request, res: Response) {
+  const item = await itemsService.getItem(req.params.id, req.user!.userId);
+  if (!item) {
+    throw new AppError(404, "Item not found");
+  }
+  res.json(item);
+}
+
+export async function create(req: Request, res: Response) {
+  const { name, category } = req.body;
+  if (!name || !category) {
+    throw new AppError(400, "Name and category are required");
+  }
+
+  const data = {
+    name: req.body.name,
+    category: req.body.category,
+    location: req.body.location || "",
+    notes: req.body.notes || "",
+    date: req.body.date || "",
+    clientCompany: req.body.clientCompany || "",
+    reference: req.body.reference || "",
+    articlePrice: parseFloat(req.body.articlePrice) || 0,
+    clientCode: req.body.clientCode || "",
+    clientPhone: req.body.clientPhone || "",
+  };
+
+  const files = req.files as Express.Multer.File[] | undefined;
+  const item = await itemsService.createItem(req.user!.userId, data, files);
+  res.status(201).json(item);
+}
+
+export async function update(req: Request, res: Response) {
+  const data: any = {};
+  const fields = [
+    "name", "category", "location", "notes", "date",
+    "clientCompany", "reference", "clientCode", "clientPhone",
+  ];
+  for (const field of fields) {
+    if (req.body[field] !== undefined) {
+      data[field] = req.body[field];
+    }
+  }
+  if (req.body.articlePrice !== undefined) {
+    data.articlePrice = parseFloat(req.body.articlePrice) || 0;
+  }
+
+  const files = req.files as Express.Multer.File[] | undefined;
+  const item = await itemsService.updateItem(req.params.id, req.user!.userId, data, files);
+  if (!item) {
+    throw new AppError(404, "Item not found");
+  }
+  res.json(item);
+}
+
+export async function remove(req: Request, res: Response) {
+  const deleted = await itemsService.deleteItem(req.params.id, req.user!.userId);
+  if (!deleted) {
+    throw new AppError(404, "Item not found");
+  }
+  res.json({ message: "Item deleted" });
+}
+
+export async function removePhoto(req: Request, res: Response) {
+  const deleted = await itemsService.deletePhoto(
+    req.params.photoId,
+    req.params.id,
+    req.user!.userId
+  );
+  if (!deleted) {
+    throw new AppError(404, "Photo not found");
+  }
+  res.json({ message: "Photo deleted" });
+}

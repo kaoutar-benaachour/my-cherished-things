@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { InventoryItem, CATEGORIES } from "@/lib/inventory";
+import { InventoryItem, CATEGORIES, Photo } from "@/lib/inventory";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
@@ -13,9 +13,14 @@ import {
 import { Pencil, ImagePlus, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
+interface PhotoPreview {
+  file: File;
+  preview: string;
+}
+
 interface EditItemDialogProps {
   item: InventoryItem;
-  onUpdate: (updates: Partial<Omit<InventoryItem, "id" | "createdAt">>) => void;
+  onUpdate: (id: string, formData: FormData) => void;
 }
 
 export function EditItemDialog({ item, onUpdate }: EditItemDialogProps) {
@@ -24,7 +29,8 @@ export function EditItemDialog({ item, onUpdate }: EditItemDialogProps) {
   const [category, setCategory] = useState(item.category);
   const [location, setLocation] = useState(item.location);
   const [notes, setNotes] = useState(item.notes);
-  const [photos, setPhotos] = useState<string[]>(item.photos);
+  const [existingPhotos, setExistingPhotos] = useState<Photo[]>(item.photos);
+  const [newPhotos, setNewPhotos] = useState<PhotoPreview[]>([]);
   const [date, setDate] = useState(item.date);
   const [clientCompany, setClientCompany] = useState(item.clientCompany);
   const [reference, setReference] = useState(item.reference);
@@ -34,16 +40,15 @@ export function EditItemDialog({ item, onUpdate }: EditItemDialogProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const price = parseFloat(articlePrice) || 0;
-
-  // Reset to current item values when opening
   const handleOpenChange = (isOpen: boolean) => {
     if (isOpen) {
       setName(item.name);
       setCategory(item.category);
       setLocation(item.location);
       setNotes(item.notes);
-      setPhotos([...item.photos]);
+      setExistingPhotos([...item.photos]);
+      newPhotos.forEach((p) => URL.revokeObjectURL(p.preview));
+      setNewPhotos([]);
       setDate(item.date);
       setClientCompany(item.clientCompany);
       setReference(item.reference);
@@ -57,33 +62,42 @@ export function EditItemDialog({ item, onUpdate }: EditItemDialogProps) {
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files) return;
-    Array.from(files).forEach((file) => {
-      if (!file.type.startsWith("image/")) return;
-      const reader = new FileReader();
-      reader.onload = () => setPhotos((prev) => [...prev, reader.result as string]);
-      reader.readAsDataURL(file);
-    });
+    const previews: PhotoPreview[] = Array.from(files)
+      .filter((file) => file.type.startsWith("image/"))
+      .map((file) => ({ file, preview: URL.createObjectURL(file) }));
+    setNewPhotos((prev) => [...prev, ...previews]);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const removePhoto = (index: number) => setPhotos((prev) => prev.filter((_, i) => i !== index));
+  const removeExistingPhoto = (index: number) => {
+    setExistingPhotos((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const removeNewPhoto = (index: number) => {
+    setNewPhotos((prev) => {
+      URL.revokeObjectURL(prev[index].preview);
+      return prev.filter((_, i) => i !== index);
+    });
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    onUpdate({
-      name: name.trim(),
-      category,
-      location: location.trim(),
-      notes: notes.trim(),
-      photos,
-      date,
-      clientCompany: clientCompany.trim(),
-      reference: reference.trim(),
-      articlePrice: price,
-      clientCode: clientCode.trim(),
-      clientPhone: clientPhone.trim(),
-    });
+
+    const formData = new FormData();
+    formData.append("name", name.trim());
+    formData.append("category", category);
+    formData.append("location", location.trim());
+    formData.append("notes", notes.trim());
+    formData.append("date", date);
+    formData.append("clientCompany", clientCompany.trim());
+    formData.append("reference", reference.trim());
+    formData.append("articlePrice", articlePrice || "0");
+    formData.append("clientCode", clientCode.trim());
+    formData.append("clientPhone", clientPhone.trim());
+    newPhotos.forEach((p) => formData.append("photos", p.file));
+
+    onUpdate(item.id, formData);
     toast({ title: "Item updated", description: `${name.trim()} has been saved.` });
     setOpen(false);
   };
@@ -104,10 +118,18 @@ export function EditItemDialog({ item, onUpdate }: EditItemDialogProps) {
           <div className="space-y-2">
             <Label>Photos</Label>
             <div className="flex flex-wrap gap-2">
-              {photos.map((photo, i) => (
-                <div key={i} className="relative h-16 w-16 overflow-hidden rounded-md border">
-                  <img src={photo} alt="" className="h-full w-full object-cover" />
-                  <button type="button" onClick={() => removePhoto(i)} className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground">
+              {existingPhotos.map((photo, i) => (
+                <div key={photo.id} className="relative h-16 w-16 overflow-hidden rounded-md border">
+                  <img src={photo.url} alt="" className="h-full w-full object-cover" />
+                  <button type="button" onClick={() => removeExistingPhoto(i)} className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground">
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+              {newPhotos.map((photo, i) => (
+                <div key={`new-${i}`} className="relative h-16 w-16 overflow-hidden rounded-md border">
+                  <img src={photo.preview} alt="" className="h-full w-full object-cover" />
+                  <button type="button" onClick={() => removeNewPhoto(i)} className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground">
                     <X className="h-3 w-3" />
                   </button>
                 </div>

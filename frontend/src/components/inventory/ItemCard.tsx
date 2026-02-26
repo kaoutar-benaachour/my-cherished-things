@@ -26,13 +26,13 @@ export function ItemCard({ item, onDelete, index }: ItemCardProps) {
     >
       {/* Photo strip */}
       {item.photos && item.photos.length > 0 && (
-        <div className="flex h-36 overflow-hidden">
+        <div className="flex h-48 overflow-hidden bg-muted/30">
           {item.photos.slice(0, 3).map((photo, i) => (
             <img
-              key={i}
-              src={photo}
+              key={photo.id || i}
+              src={photo.url}
               alt=""
-              className="h-full flex-1 object-cover transition-transform duration-300 group-hover:scale-105"
+              className="h-full flex-1 object-contain transition-transform duration-300 group-hover:scale-105"
               style={{ maxWidth: `${100 / Math.min(item.photos.length, 3)}%` }}
             />
           ))}

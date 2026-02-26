@@ -1,0 +1,157 @@
+import prisma from "../lib/prisma.js";
+import { uploadFile, deleteFile } from "./storage.service.js";
+
+interface CreateItemInput {
+  name: string;
+  category: string;
+  location?: string;
+  notes?: string;
+  date?: string;
+  clientCompany?: string;
+  reference?: string;
+  articlePrice?: number;
+  clientCode?: string;
+  clientPhone?: string;
+}
+
+interface UpdateItemInput extends Partial<CreateItemInput> {}
+
+export async function listItems(
+  userId: string,
+  search?: string,
+  category?: string
+) {
+  const where: any = { userId };
+
+  if (category && category !== "All") {
+    where.category = category;
+  }
+
+  if (search) {
+    where.OR = [
+      { name: { contains: search, mode: "insensitive" } },
+      { notes: { contains: search, mode: "insensitive" } },
+      { location: { contains: search, mode: "insensitive" } },
+    ];
+  }
+
+  return prisma.item.findMany({
+    where,
+    include: { photos: { select: { id: true, url: true } } },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+export async function getItem(id: string, userId: string) {
+  return prisma.item.findFirst({
+    where: { id, userId },
+    include: { photos: { select: { id: true, url: true } } },
+  });
+}
+
+export async function createItem(
+  userId: string,
+  data: CreateItemInput,
+  files?: Express.Multer.File[]
+) {
+  const item = await prisma.item.create({
+    data: {
+      name: data.name,
+      category: data.category,
+      location: data.location || "",
+      notes: data.notes || "",
+      date: data.date || "",
+      clientCompany: data.clientCompany || "",
+      reference: data.reference || "",
+      articlePrice: data.articlePrice || 0,
+      clientCode: data.clientCode || "",
+      clientPhone: data.clientPhone || "",
+      userId,
+    },
+  });
+
+  if (files && files.length > 0) {
+    const photoPromises = files.map(async (file) => {
+      const { key, url } = await uploadFile(file.buffer, file.originalname, file.mimetype);
+      return prisma.photo.create({
+        data: { key, url, itemId: item.id },
+      });
+    });
+    await Promise.all(photoPromises);
+  }
+
+  return prisma.item.findUnique({
+    where: { id: item.id },
+    include: { photos: { select: { id: true, url: true } } },
+  });
+}
+
+export async function updateItem(
+  id: string,
+  userId: string,
+  data: UpdateItemInput,
+  files?: Express.Multer.File[]
+) {
+  const existing = await prisma.item.findFirst({ where: { id, userId } });
+  if (!existing) return null;
+
+  const item = await prisma.item.update({
+    where: { id },
+    data: {
+      ...(data.name !== undefined && { name: data.name }),
+      ...(data.category !== undefined && { category: data.category }),
+      ...(data.location !== undefined && { location: data.location }),
+      ...(data.notes !== undefined && { notes: data.notes }),
+      ...(data.date !== undefined && { date: data.date }),
+      ...(data.clientCompany !== undefined && { clientCompany: data.clientCompany }),
+      ...(data.reference !== undefined && { reference: data.reference }),
+      ...(data.articlePrice !== undefined && { articlePrice: data.articlePrice }),
+      ...(data.clientCode !== undefined && { clientCode: data.clientCode }),
+      ...(data.clientPhone !== undefined && { clientPhone: data.clientPhone }),
+    },
+  });
+
+  if (files && files.length > 0) {
+    const photoPromises = files.map(async (file) => {
+      const { key, url } = await uploadFile(file.buffer, file.originalname, file.mimetype);
+      return prisma.photo.create({
+        data: { key, url, itemId: item.id },
+      });
+    });
+    await Promise.all(photoPromises);
+  }
+
+  return prisma.item.findUnique({
+    where: { id: item.id },
+    include: { photos: { select: { id: true, url: true } } },
+  });
+}
+
+export async function deleteItem(id: string, userId: string) {
+  const item = await prisma.item.findFirst({
+    where: { id, userId },
+    include: { photos: true },
+  });
+  if (!item) return false;
+
+  // Delete photo files from storage
+  for (const photo of item.photos) {
+    await deleteFile(photo.key);
+  }
+
+  // Cascade delete handles photos in DB
+  await prisma.item.delete({ where: { id } });
+  return true;
+}
+
+export async function deletePhoto(photoId: string, itemId: string, userId: string) {
+  const item = await prisma.item.findFirst({ where: { id: itemId, userId } });
+  if (!item) return false;
+
+  const photo = await prisma.photo.findFirst({ where: { id: photoId, itemId } });
+  if (!photo) return false;
+
+  await deleteFile(photo.key);
+  await prisma.photo.delete({ where: { id: photoId } });
+  return true;
+}

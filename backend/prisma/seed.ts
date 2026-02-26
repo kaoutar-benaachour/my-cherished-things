@@ -1,12 +1,14 @@
-import { getItems, saveItems, InventoryItem } from "./inventory";
+import { PrismaClient } from "@prisma/client";
+import bcrypt from "bcryptjs";
 
-const MOCK_ITEMS: Omit<InventoryItem, "id" | "createdAt">[] = [
+const prisma = new PrismaClient();
+
+const MOCK_ITEMS = [
   {
-    name: "MacBook Pro 16\"",
+    name: 'MacBook Pro 16"',
     category: "Electronics",
     location: "Office A",
     notes: "M3 Max, 64GB RAM. Company-issued laptops for the dev team.",
-    photos: [],
     date: "2025-11-15",
     clientCompany: "TechNova Inc.",
     reference: "REF-1001",
@@ -19,7 +21,6 @@ const MOCK_ITEMS: Omit<InventoryItem, "id" | "createdAt">[] = [
     category: "Furniture",
     location: "Warehouse B",
     notes: "Electric height-adjustable, white oak finish.",
-    photos: [],
     date: "2025-09-20",
     clientCompany: "GreenSpace Co.",
     reference: "REF-1002",
@@ -32,7 +33,6 @@ const MOCK_ITEMS: Omit<InventoryItem, "id" | "createdAt">[] = [
     category: "Electronics",
     location: "Office A",
     notes: "Ergonomic, USB-C charging.",
-    photos: [],
     date: "2026-01-10",
     clientCompany: "",
     reference: "REF-1003",
@@ -45,7 +45,6 @@ const MOCK_ITEMS: Omit<InventoryItem, "id" | "createdAt">[] = [
     category: "Furniture",
     location: "Warehouse B",
     notes: "Size B, fully loaded. Remastered edition.",
-    photos: [],
     date: "2025-08-05",
     clientCompany: "GreenSpace Co.",
     reference: "REF-1004",
@@ -58,7 +57,6 @@ const MOCK_ITEMS: Omit<InventoryItem, "id" | "createdAt">[] = [
     category: "Clothing",
     location: "Storage Room 3",
     notes: "Branded company merch, sizes M–XL.",
-    photos: [],
     date: "2025-10-01",
     clientCompany: "BrandWorks Agency",
     reference: "REF-1005",
@@ -67,11 +65,10 @@ const MOCK_ITEMS: Omit<InventoryItem, "id" | "createdAt">[] = [
     clientPhone: "+44 20 7946 0958",
   },
   {
-    name: "4K Monitor 27\"",
+    name: '4K Monitor 27"',
     category: "Electronics",
     location: "Office A",
     notes: "IPS panel, USB-C hub built in.",
-    photos: [],
     date: "2026-02-01",
     clientCompany: "TechNova Inc.",
     reference: "REF-1006",
@@ -84,7 +81,6 @@ const MOCK_ITEMS: Omit<InventoryItem, "id" | "createdAt">[] = [
     category: "Tools",
     location: "Workshop",
     notes: "20V, includes 2 batteries and 30-piece bit set.",
-    photos: [],
     date: "2025-12-12",
     clientCompany: "",
     reference: "REF-1007",
@@ -97,7 +93,6 @@ const MOCK_ITEMS: Omit<InventoryItem, "id" | "createdAt">[] = [
     category: "Kitchen",
     location: "Break Room",
     notes: "Semi-automatic, dual boiler. Staff favourite.",
-    photos: [],
     date: "2025-07-18",
     clientCompany: "",
     reference: "REF-1008",
@@ -107,15 +102,38 @@ const MOCK_ITEMS: Omit<InventoryItem, "id" | "createdAt">[] = [
   },
 ];
 
-export function seedMockData() {
-  const existing = getItems();
-  if (existing.length > 0) return; // don't overwrite real data
+async function main() {
+  // Create admin user
+  const hashedPassword = await bcrypt.hash("admin123", 10);
+  const user = await prisma.user.upsert({
+    where: { email: "admin@inventory.app" },
+    update: {},
+    create: {
+      email: "admin@inventory.app",
+      password: hashedPassword,
+    },
+  });
+  console.log(`Admin user created: ${user.email}`);
 
-  const items: InventoryItem[] = MOCK_ITEMS.map((item, i) => ({
-    ...item,
-    id: crypto.randomUUID(),
-    createdAt: new Date(Date.now() - i * 86400000).toISOString(),
-  }));
+  // Check if items already exist
+  const count = await prisma.item.count({ where: { userId: user.id } });
+  if (count > 0) {
+    console.log(`${count} items already exist, skipping seed.`);
+    return;
+  }
 
-  saveItems(items);
+  // Seed items
+  for (const item of MOCK_ITEMS) {
+    await prisma.item.create({
+      data: { ...item, userId: user.id },
+    });
+  }
+  console.log(`${MOCK_ITEMS.length} items seeded.`);
 }
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(() => prisma.$disconnect());

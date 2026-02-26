@@ -21,19 +21,12 @@ import {
 import { Plus, ImagePlus, X } from "lucide-react";
 
 interface AddItemDialogProps {
-  onAdd: (item: {
-    name: string;
-    category: string;
-    location: string;
-    notes: string;
-    photos: string[];
-    date: string;
-    clientCompany: string;
-    reference: string;
-    articlePrice: number;
-    clientCode: string;
-    clientPhone: string;
-  }) => void;
+  onAdd: (formData: FormData) => void;
+}
+
+interface PhotoPreview {
+  file: File;
+  preview: string;
 }
 
 export function AddItemDialog({ onAdd }: AddItemDialogProps) {
@@ -42,7 +35,7 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
   const [category, setCategory] = useState<string>(CATEGORIES[0]);
   const [location, setLocation] = useState("");
   const [notes, setNotes] = useState("");
-  const [photos, setPhotos] = useState<string[]>([]);
+  const [photos, setPhotos] = useState<PhotoPreview[]>([]);
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [clientCompany, setClientCompany] = useState("");
   const [reference, setReference] = useState("");
@@ -51,13 +44,12 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
   const [clientPhone, setClientPhone] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const price = parseFloat(articlePrice) || 0;
-
   const reset = () => {
     setName("");
     setCategory(CATEGORIES[0]);
     setLocation("");
     setNotes("");
+    photos.forEach((p) => URL.revokeObjectURL(p.preview));
     setPhotos([]);
     setDate(new Date().toISOString().split("T")[0]);
     setClientCompany("");
@@ -70,37 +62,38 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files) return;
-    Array.from(files).forEach((file) => {
-      if (!file.type.startsWith("image/")) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        setPhotos((prev) => [...prev, reader.result as string]);
-      };
-      reader.readAsDataURL(file);
-    });
+    const newPhotos: PhotoPreview[] = Array.from(files)
+      .filter((file) => file.type.startsWith("image/"))
+      .map((file) => ({ file, preview: URL.createObjectURL(file) }));
+    setPhotos((prev) => [...prev, ...newPhotos]);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const removePhoto = (index: number) => {
-    setPhotos((prev) => prev.filter((_, i) => i !== index));
+    setPhotos((prev) => {
+      URL.revokeObjectURL(prev[index].preview);
+      return prev.filter((_, i) => i !== index);
+    });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    onAdd({
-      name: name.trim(),
-      category,
-      location: location.trim(),
-      notes: notes.trim(),
-      photos,
-      date,
-      clientCompany: clientCompany.trim(),
-      reference: reference.trim(),
-      articlePrice: price,
-      clientCode: clientCode.trim(),
-      clientPhone: clientPhone.trim(),
-    });
+
+    const formData = new FormData();
+    formData.append("name", name.trim());
+    formData.append("category", category);
+    formData.append("location", location.trim());
+    formData.append("notes", notes.trim());
+    formData.append("date", date);
+    formData.append("clientCompany", clientCompany.trim());
+    formData.append("reference", reference.trim());
+    formData.append("articlePrice", articlePrice || "0");
+    formData.append("clientCode", clientCode.trim());
+    formData.append("clientPhone", clientPhone.trim());
+    photos.forEach((p) => formData.append("photos", p.file));
+
+    onAdd(formData);
     reset();
     setOpen(false);
   };
@@ -124,7 +117,7 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
             <div className="flex flex-wrap gap-2">
               {photos.map((photo, i) => (
                 <div key={i} className="relative h-16 w-16 overflow-hidden rounded-md border">
-                  <img src={photo} alt="" className="h-full w-full object-cover" />
+                  <img src={photo.preview} alt="" className="h-full w-full object-cover" />
                   <button
                     type="button"
                     onClick={() => removePhoto(i)}

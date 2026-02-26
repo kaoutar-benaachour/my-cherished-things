@@ -1,11 +1,16 @@
+export interface Photo {
+  id: string;
+  url: string;
+}
+
 export interface InventoryItem {
   id: string;
   name: string;
   category: string;
   location: string;
   notes: string;
-  photos: string[]; // base64 data URLs stored in localStorage
-  date: string; // date of acquisition / entry
+  photos: Photo[];
+  date: string;
   clientCompany: string;
   reference: string;
   articlePrice: number;
@@ -13,8 +18,6 @@ export interface InventoryItem {
   clientPhone: string;
   createdAt: string;
 }
-
-const STORAGE_KEY = "inventory-items";
 
 export const CATEGORIES = [
   "Electronics",
@@ -30,52 +33,17 @@ export const CATEGORIES = [
 ] as const;
 
 export const CATEGORY_ICONS: Record<string, string> = {
-  Electronics: "💻",
-  Furniture: "🪑",
-  Clothing: "👕",
-  Books: "📚",
-  Kitchen: "🍳",
-  Tools: "🔧",
-  Sports: "⚽",
-  Collectibles: "🎭",
-  Documents: "📄",
-  Other: "📦",
+  Electronics: "\uD83D\uDCBB",
+  Furniture: "\uD83E\uDE91",
+  Clothing: "\uD83D\uDC55",
+  Books: "\uD83D\uDCDA",
+  Kitchen: "\uD83C\uDF73",
+  Tools: "\uD83D\uDD27",
+  Sports: "\u26BD",
+  Collectibles: "\uD83C\uDFAD",
+  Documents: "\uD83D\uDCC4",
+  Other: "\uD83D\uDCE6",
 };
-
-export function getItems(): InventoryItem[] {
-  try {
-    const data = localStorage.getItem(STORAGE_KEY);
-    return data ? JSON.parse(data) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveItems(items: InventoryItem[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-}
-
-export function addItem(item: Omit<InventoryItem, "id" | "createdAt">): InventoryItem {
-  const items = getItems();
-  const newItem: InventoryItem = {
-    ...item,
-    id: crypto.randomUUID(),
-    createdAt: new Date().toISOString(),
-  };
-  items.push(newItem);
-  saveItems(items);
-  return newItem;
-}
-
-export function deleteItem(id: string) {
-  const items = getItems().filter((i) => i.id !== id);
-  saveItems(items);
-}
-
-export function updateItem(id: string, updates: Partial<Omit<InventoryItem, "id" | "createdAt">>) {
-  const items = getItems().map((i) => (i.id === id ? { ...i, ...updates } : i));
-  saveItems(items);
-}
 
 export function formatCurrency(amount: number): string {
   return new Intl.NumberFormat("en-US", {
