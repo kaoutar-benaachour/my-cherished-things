@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { createClient } from "@supabase/supabase-js";
 import { env } from "../config/env.js";
 import path from "path";
 import fs from "fs/promises";
@@ -6,18 +6,11 @@ import crypto from "crypto";
 
 const UPLOADS_DIR = path.resolve("uploads");
 
-// S3 client (only initialized when STORAGE_MODE=s3)
-let s3: S3Client | null = null;
-if (env.STORAGE_MODE === "s3") {
-  s3 = new S3Client({
-    endpoint: env.S3_ENDPOINT,
-    region: "auto",
-    credentials: {
-      accessKeyId: env.S3_ACCESS_KEY,
-      secretAccessKey: env.S3_SECRET_KEY,
-    },
-  });
-}
+// Supabase client (only initialized when STORAGE_MODE=supabase)
+const supabase =
+  env.STORAGE_MODE === "supabase"
+    ? createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_KEY)
+    : null;
 
 function generateKey(originalName: string): string {
   const ext = path.extname(originalName);
@@ -32,16 +25,18 @@ export async function uploadFile(
 ): Promise<{ key: string; url: string }> {
   const key = generateKey(originalName);
 
-  if (env.STORAGE_MODE === "s3" && s3) {
-    await s3.send(
-      new PutObjectCommand({
-        Bucket: env.S3_BUCKET,
-        Key: key,
-        Body: buffer,
-        ContentType: contentType,
-      })
-    );
-    return { key, url: `${env.S3_PUBLIC_URL}/${key}` };
+  if (env.STORAGE_MODE === "supabase" && supabase) {
+    const { error } = await supabase.storage
+      .from(env.SUPABASE_BUCKET)
+      .upload(key, buffer, { contentType, upsert: true });
+
+    if (error) throw new Error(`Upload failed: ${error.message}`);
+
+    const { data } = supabase.storage
+      .from(env.SUPABASE_BUCKET)
+      .getPublicUrl(key);
+
+    return { key, url: data.publicUrl };
   }
 
   // Local storage fallback
@@ -51,13 +46,12 @@ export async function uploadFile(
 }
 
 export async function deleteFile(key: string): Promise<void> {
-  if (env.STORAGE_MODE === "s3" && s3) {
-    await s3.send(
-      new DeleteObjectCommand({
-        Bucket: env.S3_BUCKET,
-        Key: key,
-      })
-    );
+  if (env.STORAGE_MODE === "supabase" && supabase) {
+    const { error } = await supabase.storage
+      .from(env.SUPABASE_BUCKET)
+      .remove([key]);
+
+    if (error) throw new Error(`Delete failed: ${error.message}`);
     return;
   }
 
