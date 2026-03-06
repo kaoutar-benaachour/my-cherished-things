@@ -13,7 +13,7 @@ export async function list(req: Request, res: Response) {
 }
 
 export async function getOne(req: Request, res: Response) {
-  const item = await itemsService.getItem(req.params.id, req.user!.userId);
+  const item = await itemsService.getItem(String(req.params.id), req.user!.userId);
   if (!item) {
     throw new AppError(404, "Item not found");
   }
@@ -60,7 +60,7 @@ export async function update(req: Request, res: Response) {
   }
 
   const files = req.files as Express.Multer.File[] | undefined;
-  const item = await itemsService.updateItem(req.params.id, req.user!.userId, data, files);
+  const item = await itemsService.updateItem(String(req.params.id), req.user!.userId, data, files);
   if (!item) {
     throw new AppError(404, "Item not found");
   }
@@ -68,7 +68,7 @@ export async function update(req: Request, res: Response) {
 }
 
 export async function remove(req: Request, res: Response) {
-  const deleted = await itemsService.deleteItem(req.params.id, req.user!.userId);
+  const deleted = await itemsService.deleteItem(String(req.params.id), req.user!.userId);
   if (!deleted) {
     throw new AppError(404, "Item not found");
   }
@@ -77,8 +77,8 @@ export async function remove(req: Request, res: Response) {
 
 export async function removePhoto(req: Request, res: Response) {
   const deleted = await itemsService.deletePhoto(
-    req.params.photoId,
-    req.params.id,
+    String(req.params.photoId),
+    String(req.params.id),
     req.user!.userId
   );
   if (!deleted) {
