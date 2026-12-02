@@ -12,7 +12,7 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-  const { login } = useAuth();
+  const { login, enterDemo } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -75,9 +75,13 @@ const Login = () => {
             <Button type="submit" className="w-full">
               Sign in
             </Button>
-            <p className="text-center text-xs text-muted-foreground">
-              Demo: admin@inventory.app / admin123
-            </p>
+            <div className="relative py-1" aria-hidden="true">
+              <div className="absolute inset-1/2 w-full border-t" />
+              <span className="relative mx-auto block w-fit bg-card px-3 text-xs text-muted-foreground">or</span>
+            </div>
+            <Button type="button" variant="outline" className="w-full" onClick={() => { enterDemo(); navigate("/", { replace: true }); }}>
+              Try the demo
+            </Button>
           </form>
         </CardContent>
       </Card>

@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/inventory/EmptyState";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { LogOut, LayoutGrid, List } from "lucide-react";
+import { LogOut, LayoutGrid, List, RotateCcw } from "lucide-react";
 import { useState } from "react";
 
 const Index = () => {
@@ -21,8 +21,9 @@ const Index = () => {
     stats,
     add,
     remove,
+    resetDemo,
   } = useInventory();
-  const { logout, user } = useAuth();
+  const { logout, user, isDemo } = useAuth();
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   return (
@@ -36,10 +37,12 @@ const Index = () => {
             </div>
             <div>
               <h1 className="font-display text-xl text-foreground leading-tight">Inventory Manager</h1>
-              <p className="text-xs text-muted-foreground">{user?.email}</p>
+              <p className="text-xs text-muted-foreground">{isDemo ? "Explore with sample inventory" : user?.email}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {isDemo && <Button variant="outline" size="sm" onClick={resetDemo} className="gap-2"><RotateCcw className="h-4 w-4" /><span className="hidden sm:inline">Reset demo</span></Button>}
+            {isDemo && <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-medium text-accent-foreground">Demo mode</span>}
             <AddItemDialog onAdd={add} />
             <Button variant="ghost" size="icon" onClick={logout} title="Sign out" className="text-muted-foreground">
               <LogOut className="h-4 w-4" />
