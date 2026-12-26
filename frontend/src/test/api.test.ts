@@ -59,4 +59,14 @@ describe("API client", () => {
     expect(localStorage.getItem("accessToken")).toBe("a");
     expect(localStorage.getItem("refreshToken")).toBe("r");
   });
+
+  it("sends AI requests to the demo routes in demo mode", async () => {
+    fetchMock.mockImplementation(async () => json({ filters: { category: "Books" } }));
+
+    expect(await api.searchFilters("books")).toEqual({ category: "Books" });
+    expect(await api.searchFilters("books", true)).toEqual({ category: "Books" });
+
+    expect(fetchMock.mock.calls[0][0]).toMatch(/\/items\/search$/);
+    expect(fetchMock.mock.calls[1][0]).toMatch(/\/demo\/search$/);
+  });
 });

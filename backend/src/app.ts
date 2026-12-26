@@ -5,9 +5,14 @@ import { env } from "./config/env.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import authRoutes from "./routes/auth.routes.js";
 import itemsRoutes from "./routes/items.routes.js";
+import demoRoutes from "./routes/demo.routes.js";
 import prisma from "./lib/prisma.js";
 
 const app = express();
+
+// Behind Vercel's proxy, trust the one hop it adds, so req.ip is the visitor's
+// address (used to rate limit demo visitors) and cannot be faked by the client.
+app.set("trust proxy", 1);
 
 // Middleware
 app.use(
@@ -26,6 +31,7 @@ app.use("/uploads", express.static(path.resolve("uploads")));
 // Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/items", itemsRoutes);
+app.use("/api/demo", demoRoutes);
 
 // Health check. It queries the database, so it reports a real outage, and the
 // scheduled call in vercel.json keeps the free Supabase project from pausing.

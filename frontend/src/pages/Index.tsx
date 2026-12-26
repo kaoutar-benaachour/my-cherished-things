@@ -17,6 +17,11 @@ const Index = () => {
     setSearch,
     categoryFilter,
     setCategoryFilter,
+    aiSearch,
+    runAiSearch,
+    clearAiSearch,
+    aiSearchPending,
+    aiSearchError,
     categories,
     stats,
     add,
@@ -65,6 +70,11 @@ const Index = () => {
               categories={categories}
               categoryFilter={categoryFilter}
               onCategoryChange={setCategoryFilter}
+              aiSearch={aiSearch}
+              aiPending={aiSearchPending}
+              aiError={aiSearchError}
+              onAiSearch={runAiSearch}
+              onClearAiSearch={clearAiSearch}
             />
           </div>
           <div className="hidden sm:flex items-center rounded-lg border bg-card p-1">
@@ -88,7 +98,7 @@ const Index = () => {
         </div>
 
         {items.length === 0 ? (
-          <EmptyState hasFilter={!!search || categoryFilter !== "All"} />
+          <EmptyState hasFilter={!!search || categoryFilter !== "All" || !!aiSearch} />
         ) : (
           <motion.div
             layout

@@ -2,6 +2,7 @@ import { useState, useCallback, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { InventoryItem } from "@/lib/inventory";
+import { matchesFilters, type SearchFilters } from "@/lib/searchFilters";
 import { formDataToDemoItem, getDemoItems, resetDemoItems, saveDemoItems } from "@/lib/demoInventory";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -11,6 +12,8 @@ export function useInventory() {
   const inventoryQueryKey = useMemo(() => ["items", isDemo ? "demo" : "account"], [isDemo]);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
+  // Filters from the AI search, and the sentence they came from.
+  const [aiSearch, setAiSearch] = useState<{ query: string; filters: SearchFilters } | null>(null);
 
   const { data: items = [], isLoading } = useQuery<InventoryItem[]>({
     queryKey: inventoryQueryKey,
@@ -50,6 +53,29 @@ export function useInventory() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: inventoryQueryKey }),
   });
 
+  // Turns the sentence in the search box into filters. On success the box is
+  // emptied, so the plain text search does not also try to match the sentence.
+  const aiSearchMutation = useMutation({
+    mutationFn: (query: string) => api.searchFilters(query, isDemo),
+    onSuccess: (filters, query) => {
+      setAiSearch({ query, filters });
+      setSearch("");
+      setCategoryFilter("All");
+    },
+  });
+
+  const runAiSearch = useCallback(
+    (query: string) => {
+      if (query.trim()) aiSearchMutation.mutate(query.trim());
+    },
+    [aiSearchMutation]
+  );
+
+  const clearAiSearch = useCallback(() => {
+    setAiSearch(null);
+    aiSearchMutation.reset();
+  }, [aiSearchMutation]);
+
   const add = useCallback(
     (formData: FormData) => addMutation.mutate(formData),
     [addMutation]
@@ -65,6 +91,7 @@ export function useInventory() {
     queryClient.setQueryData(inventoryQueryKey, getDemoItems());
     setSearch("");
     setCategoryFilter("All");
+    setAiSearch(null);
   }, [inventoryQueryKey, queryClient]);
 
   const update = useCallback(
@@ -80,9 +107,10 @@ export function useInventory() {
         item.notes.toLowerCase().includes(search.toLowerCase()) ||
         item.location.toLowerCase().includes(search.toLowerCase());
       const matchesCategory = categoryFilter === "All" || item.category === categoryFilter;
-      return matchesSearch && matchesCategory;
+      const matchesAi = !aiSearch || matchesFilters(item, aiSearch.filters);
+      return matchesSearch && matchesCategory && matchesAi;
     });
-  }, [items, search, categoryFilter]);
+  }, [items, search, categoryFilter, aiSearch]);
 
   const categories = useMemo(() => {
     const cats = new Set(items.map((i) => i.category));
@@ -104,6 +132,11 @@ export function useInventory() {
     setSearch,
     categoryFilter,
     setCategoryFilter,
+    aiSearch,
+    runAiSearch,
+    clearAiSearch,
+    aiSearchPending: aiSearchMutation.isPending,
+    aiSearchError: aiSearchMutation.error?.message ?? "",
     categories,
     stats,
     add,

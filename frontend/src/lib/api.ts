@@ -1,3 +1,5 @@
+import type { SearchFilters } from "@/lib/searchFilters";
+
 const BASE_URL = import.meta.env.VITE_API_URL || "/api";
 
 function getAccessToken(): string | null {
@@ -114,10 +116,16 @@ export const api = {
     return res.json();
   },
 
-  async suggestFromPhoto(photo: File): Promise<ItemSuggestion> {
+  // Demo mode has no account, so it uses the /demo routes, which need no sign-in.
+  async suggestFromPhoto(photo: File, demo = false): Promise<ItemSuggestion> {
     const formData = new FormData();
     formData.append("photo", photo); // must match upload.single("photo") on the backend
-    return api.upload<ItemSuggestion>("/items/suggest", formData);
+    return api.upload<ItemSuggestion>(demo ? "/demo/suggest" : "/items/suggest", formData);
+  },
+
+  async searchFilters(query: string, demo = false): Promise<SearchFilters> {
+    const { filters } = await api.post<{ filters: SearchFilters }>(demo ? "/demo/search" : "/items/search", { query });
+    return filters;
   },
 
   // Auth-specific (no auto-retry)

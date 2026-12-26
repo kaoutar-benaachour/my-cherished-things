@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { AppError } from "../lib/errors.js";
 import * as itemsService from "../services/items.service.js";
-import { suggestItemFromPhoto } from "../services/ai.service.js";
+import { MAX_SEARCH_LENGTH, searchFiltersFromQuery, suggestItemFromPhoto } from "../services/ai.service.js";
 import type { UpdateItemInput } from "../services/items.service.js";
 
 const UPDATABLE_TEXT_FIELDS = [
@@ -107,4 +107,16 @@ export async function suggest(req: Request, res: Response) {
   }
   const suggestion = await suggestItemFromPhoto(req.file.buffer, req.file.mimetype);
   res.json(suggestion);
+}
+
+export async function searchFilters(req: Request, res: Response) {
+  const query = typeof req.body?.query === "string" ? req.body.query.trim() : "";
+  if (!query) {
+    throw new AppError(400, "Type what you are looking for");
+  }
+  if (query.length > MAX_SEARCH_LENGTH) {
+    throw new AppError(400, `Keep the search under ${MAX_SEARCH_LENGTH} characters`);
+  }
+  const filters = await searchFiltersFromQuery(query);
+  res.json({ filters });
 }

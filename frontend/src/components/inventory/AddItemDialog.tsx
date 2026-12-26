@@ -129,7 +129,7 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
     setSuggesting(true);
     setSuggestError("");
     try {
-      applySuggestion(file, await api.suggestFromPhoto(file));
+      applySuggestion(file, await api.suggestFromPhoto(file, isDemo));
     } catch (error) {
       setSuggestError(error instanceof Error ? error.message : "Could not get a suggestion");
     } finally {
@@ -197,12 +197,7 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
                 <ImagePlus className="h-5 w-5" />
               </button>
             </div>
-            {photos.length > 0 &&
-              (isDemo ? (
-                <p className="text-xs text-muted-foreground">
-                  Create an account to get AI suggestions from your photo.
-                </p>
-              ) : (
+            {photos.length > 0 && (
                 <Button
                   type="button"
                   variant="outline"
@@ -214,7 +209,7 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
                   {suggesting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                   {suggesting ? "Looking at your photo…" : "Suggest details with AI"}
                 </Button>
-              ))}
+            )}
             {suggestError && <p className="text-sm text-destructive">{suggestError}</p>}
             <input
               ref={fileInputRef}

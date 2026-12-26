@@ -115,11 +115,14 @@ describe("AI suggestions in the Add Item dialog", () => {
     expect(await screen.findByText(/busy right now/)).toBeInTheDocument();
   });
 
-  it("shows a hint instead of the button in demo mode", () => {
+  it("uses the demo route in demo mode", async () => {
     localStorage.setItem("inventoryDemoMode", "true");
+    const suggest = vi.spyOn(api, "suggestFromPhoto").mockResolvedValue(camera);
     openDialogWithPhoto();
 
-    expect(screen.queryByRole("button", { name: "Suggest details with AI" })).not.toBeInTheDocument();
-    expect(screen.getByText(/Create an account to get AI suggestions/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Suggest details with AI" }));
+
+    expect(await screen.findByDisplayValue("Vintage film camera")).toBeInTheDocument();
+    expect(suggest).toHaveBeenCalledWith(expect.any(File), true);
   });
 });
