@@ -18,11 +18,11 @@ const Login = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    const success = await login(email, password);
-    if (success) {
-      navigate("/", { replace: true });
+    const loginError = await login(email, password);
+    if (loginError) {
+      setError(loginError);
     } else {
-      setError("Invalid email or password");
+      navigate("/", { replace: true });
     }
   };
 
@@ -43,7 +43,7 @@ const Login = () => {
               <Input
                 id="email"
                 type="email"
-                placeholder="admin@inventory.app"
+                placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required

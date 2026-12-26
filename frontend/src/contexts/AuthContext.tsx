@@ -5,7 +5,8 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isDemo: boolean;
   user: { email: string } | null;
-  login: (email: string, password: string) => Promise<boolean>;
+  /** Resolves to null on success, or to an error message to show. */
+  login: (email: string, password: string) => Promise<string | null>;
   logout: () => void;
   enterDemo: () => void;
 }
@@ -14,7 +15,7 @@ const AuthContext = createContext<AuthContextType>({
   isAuthenticated: false,
   isDemo: false,
   user: null,
-  login: async () => false,
+  login: async () => "Not available",
   logout: () => {},
   enterDemo: () => {},
 });
@@ -37,9 +38,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.removeItem("inventoryDemoMode");
       setUser({ email: data.user.email });
       localStorage.setItem("userEmail", data.user.email);
-      return true;
-    } catch {
-      return false;
+      return null;
+    } catch (error) {
+      return error instanceof Error ? error.message : "Could not sign in";
     }
   }, []);
 

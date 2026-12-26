@@ -103,15 +103,19 @@ const MOCK_ITEMS = [
 ];
 
 async function main() {
-  // Create admin user
-  const hashedPassword = await bcrypt.hash("admin123", 10);
+  // The seed account's login comes from the environment, so no password is
+  // published in this repository.
+  const email = process.env.SEED_USER_EMAIL;
+  const password = process.env.SEED_USER_PASSWORD;
+  if (!email || !password) {
+    throw new Error("SEED_USER_EMAIL and SEED_USER_PASSWORD must be set to seed the database");
+  }
+
+  const hashedPassword = await bcrypt.hash(password, 10);
   const user = await prisma.user.upsert({
-    where: { email: "admin@inventory.app" },
+    where: { email },
     update: {},
-    create: {
-      email: "admin@inventory.app",
-      password: hashedPassword,
-    },
+    create: { email, password: hashedPassword },
   });
   console.log(`Admin user created: ${user.email}`);
 

@@ -1,0 +1,83 @@
+# Vaultivo
+
+A full-stack inventory app for keeping track of personal belongings. Each item records its category, location, date, value, reference and photos, and is stored per user account behind a REST API.
+
+**Live demo:** [vaultivo.vercel.app](https://vaultivo.vercel.app/)
+
+On the sign-in page, choose **Try the demo** to explore with sample items. The demo runs entirely in your browser: changes are saved locally and can be reset at any time. Signing in with an account uses the live API and database.
+
+## Tech stack
+
+**Frontend** (`frontend/`)
+- React 18 and TypeScript, built with Vite
+- TanStack Query for server data, React Router for pages
+- Tailwind CSS and shadcn/ui
+- Vitest and Testing Library
+
+**Backend** (`backend/`)
+- Node.js, Express 5 and TypeScript
+- Prisma with PostgreSQL (Supabase)
+- JWT authentication with access and refresh tokens, passwords hashed with bcrypt
+- Photo uploads with Multer, stored in Supabase Storage (or on disk in development)
+- Vitest and Supertest
+
+Both parts are deployed on Vercel; the API runs as a serverless function.
+
+## Features
+
+- Account sign-in with short-lived access tokens, refreshed automatically by the frontend
+- Items with name, category, location, notes, date, value, reference and client details
+- Multiple photos per item, uploaded with the item (images only, up to 10 MB each)
+- Search across name, notes and location, a category filter, and grid or list views
+- Every API query is limited to the signed-in user's own items
+- A browser-only demo mode with sample data, no account needed
+- A health check that queries the database; a Vercel cron job calls it every 3 days so the free Supabase database does not pause
+
+## API
+
+All item routes need an `Authorization: Bearer <access token>` header.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| POST | `/api/auth/register` | Create an account |
+| POST | `/api/auth/login` | Sign in and get tokens |
+| POST | `/api/auth/refresh` | Exchange a refresh token for new tokens |
+| POST | `/api/auth/logout` | Sign out |
+| GET | `/api/items?search=&category=` | List the user's items |
+| POST | `/api/items` | Create an item (multipart, with `photos`) |
+| GET / PUT / DELETE | `/api/items/:id` | View, update or delete an item |
+| DELETE | `/api/items/:id/photos/:photoId` | Remove one photo |
+| GET | `/api/health` | API and database status |
+
+## Running locally
+
+Requirements: Node.js 20+ and a PostgreSQL database (a free Supabase project works).
+
+**Backend**
+
+```bash
+cd backend
+npm install
+cp .env.example .env    # then fill in the values
+npx prisma db push      # create the tables
+npm run db:seed         # optional: an account with sample items
+npm run dev             # http://localhost:3000
+```
+
+**Frontend**
+
+```bash
+cd frontend
+npm install
+cp .env.example .env.local
+npm run dev             # http://localhost:8080
+```
+
+## Tests
+
+```bash
+cd backend && npm test
+cd frontend && npm test
+```
+
+The backend tests cover sign-up, sign-in, token refresh, the health check, and the item routes, including access to other users' items and upload validation. They use a stand-in for the database, so no database is needed. The frontend tests cover the API client, the login page and the demo inventory. GitHub Actions runs both test suites, the frontend lint and both builds on every push to `main`.

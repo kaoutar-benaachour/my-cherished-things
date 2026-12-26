@@ -1,13 +1,30 @@
 import { Request, Response } from "express";
 import { AppError } from "../lib/errors.js";
 import * as itemsService from "../services/items.service.js";
+import type { UpdateItemInput } from "../services/items.service.js";
+
+const UPDATABLE_TEXT_FIELDS = [
+  "name",
+  "category",
+  "location",
+  "notes",
+  "date",
+  "clientCompany",
+  "reference",
+  "clientCode",
+  "clientPhone",
+] as const;
+
+// Query parameters can be repeated (?search=a&search=b); only accept a single string.
+function queryString(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
 
 export async function list(req: Request, res: Response) {
-  const { search, category } = req.query;
   const items = await itemsService.listItems(
     req.user!.userId,
-    search as string | undefined,
-    category as string | undefined
+    queryString(req.query.search),
+    queryString(req.query.category)
   );
   res.json(items);
 }
@@ -45,12 +62,8 @@ export async function create(req: Request, res: Response) {
 }
 
 export async function update(req: Request, res: Response) {
-  const data: any = {};
-  const fields = [
-    "name", "category", "location", "notes", "date",
-    "clientCompany", "reference", "clientCode", "clientPhone",
-  ];
-  for (const field of fields) {
+  const data: UpdateItemInput = {};
+  for (const field of UPDATABLE_TEXT_FIELDS) {
     if (req.body[field] !== undefined) {
       data[field] = req.body[field];
     }

@@ -58,66 +58,80 @@ async function request(url: string, options: RequestInit = {}): Promise<Response
   return res;
 }
 
+type AuthResponse = { accessToken: string; refreshToken: string; user: { id: string; email: string } };
+
+// Use the API's error message when there is one. Some failures (for example a
+// host error page) are not JSON, so fall back to the HTTP status text.
+async function errorFrom(res: Response): Promise<Error> {
+  try {
+    const body = await res.json();
+    if (typeof body?.error === "string") return new Error(body.error);
+  } catch {
+    // Not JSON.
+  }
+  return new Error(res.statusText || `Request failed (${res.status})`);
+}
+
 export const api = {
-  async get<T = any>(url: string): Promise<T> {
+  async get<T = unknown>(url: string): Promise<T> {
     const res = await request(url);
-    if (!res.ok) throw new Error((await res.json()).error || res.statusText);
+    if (!res.ok) throw await errorFrom(res);
     return res.json();
   },
 
-  async post<T = any>(url: string, body: Record<string, any>): Promise<T> {
+  async post<T = unknown>(url: string, body: Record<string, unknown>): Promise<T> {
     const res = await request(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    if (!res.ok) throw new Error((await res.json()).error || res.statusText);
+    if (!res.ok) throw await errorFrom(res);
     return res.json();
   },
 
-  async put<T = any>(url: string, body: Record<string, any>): Promise<T> {
+  async put<T = unknown>(url: string, body: Record<string, unknown>): Promise<T> {
     const res = await request(url, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    if (!res.ok) throw new Error((await res.json()).error || res.statusText);
+    if (!res.ok) throw await errorFrom(res);
     return res.json();
   },
 
-  async del<T = any>(url: string): Promise<T> {
+  async del<T = unknown>(url: string): Promise<T> {
     const res = await request(url, { method: "DELETE" });
-    if (!res.ok) throw new Error((await res.json()).error || res.statusText);
+    if (!res.ok) throw await errorFrom(res);
     return res.json();
   },
 
-  async upload<T = any>(url: string, formData: FormData, method: "POST" | "PUT" = "POST"): Promise<T> {
-    // Don't set Content-Type — browser sets it with boundary for multipart
+  async upload<T = unknown>(url: string, formData: FormData, method: "POST" | "PUT" = "POST"): Promise<T> {
+    // Leave Content-Type unset: the browser adds it with the multipart boundary.
     const res = await request(url, { method, body: formData });
-    if (!res.ok) throw new Error((await res.json()).error || res.statusText);
+    if (!res.ok) throw await errorFrom(res);
     return res.json();
   },
 
   // Auth-specific (no auto-retry)
-  async login(email: string, password: string): Promise<{ accessToken: string; refreshToken: string; user: { id: string; email: string } }> {
+  async login(email: string, password: string): Promise<AuthResponse> {
     const res = await fetch(`${BASE_URL}/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
     });
-    if (!res.ok) throw new Error((await res.json()).error || res.statusText);
+    if (!res.ok) throw await errorFrom(res);
     const data = await res.json();
     setTokens(data.accessToken, data.refreshToken);
     return data;
   },
 
-  async register(email: string, password: string): Promise<{ accessToken: string; refreshToken: string; user: { id: string; email: string } }> {
+  async register(email: string, password: string): Promise<AuthResponse> {
     const res = await fetch(`${BASE_URL}/auth/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
     });
-    if (!res.ok) throw new Error((await res.json()).error || res.statusText);
+    if (!res.ok) throw await errorFrom(res);
     const data = await res.json();
     setTokens(data.accessToken, data.refreshToken);
     return data;

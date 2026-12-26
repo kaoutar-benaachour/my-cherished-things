@@ -1,6 +1,7 @@
 import multer from "multer";
+import { AppError } from "../lib/errors.js";
 
-// Use memory storage so we get buffers to forward to S3 or save locally
+// Keep files in memory so they can be forwarded to Supabase Storage or saved locally.
 const storage = multer.memoryStorage();
 
 export const upload = multer({
@@ -10,7 +11,7 @@ export const upload = multer({
     if (file.mimetype.startsWith("image/")) {
       cb(null, true);
     } else {
-      cb(new Error("Only image files are allowed"));
+      cb(new AppError(400, "Only image files are allowed"));
     }
   },
 });

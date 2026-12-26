@@ -8,13 +8,13 @@ import { useAuth } from "@/contexts/AuthContext";
 export function useInventory() {
   const queryClient = useQueryClient();
   const { isDemo } = useAuth();
-  const inventoryQueryKey = ["items", isDemo ? "demo" : "account"];
+  const inventoryQueryKey = useMemo(() => ["items", isDemo ? "demo" : "account"], [isDemo]);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
 
   const { data: items = [], isLoading } = useQuery<InventoryItem[]>({
     queryKey: inventoryQueryKey,
-    queryFn: () => isDemo ? getDemoItems() : api.get("/items"),
+    queryFn: () => isDemo ? getDemoItems() : api.get<InventoryItem[]>("/items"),
     initialData: isDemo ? getDemoItems() : undefined,
   });
 

@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import prisma from "../lib/prisma.js";
 import { uploadFile, deleteFile } from "./storage.service.js";
 
@@ -14,14 +15,14 @@ interface CreateItemInput {
   clientPhone?: string;
 }
 
-interface UpdateItemInput extends Partial<CreateItemInput> {}
+export type UpdateItemInput = Partial<CreateItemInput>;
 
 export async function listItems(
   userId: string,
   search?: string,
   category?: string
 ) {
-  const where: any = { userId };
+  const where: Prisma.ItemWhereInput = { userId };
 
   if (category && category !== "All") {
     where.category = category;
