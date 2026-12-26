@@ -142,7 +142,7 @@ export function EditItemDialog({ item, onUpdate }: EditItemDialogProps) {
           </div>
 
           {/* Name & Date */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="edit-name">Name *</Label>
               <Input id="edit-name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
@@ -154,7 +154,7 @@ export function EditItemDialog({ item, onUpdate }: EditItemDialogProps) {
           </div>
 
           {/* Category & Reference */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>Category</Label>
               <Select value={category} onValueChange={setCategory}>
@@ -181,7 +181,7 @@ export function EditItemDialog({ item, onUpdate }: EditItemDialogProps) {
           {/* Client Info */}
           <div className="rounded-md border bg-muted/30 p-3 space-y-3">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Client Info</p>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="edit-company">Company</Label>
                 <Input id="edit-company" value={clientCompany} onChange={(e) => setClientCompany(e.target.value)} />

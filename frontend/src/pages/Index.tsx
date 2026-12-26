@@ -35,21 +35,22 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       {/* Professional header */}
       <header className="border-b bg-card shadow-card">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground font-display text-lg">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-5 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground font-display text-lg">
               I
             </div>
-            <div>
-              <h1 className="font-display text-xl text-foreground leading-tight">Inventory Manager</h1>
-              <p className="text-xs text-muted-foreground">{isDemo ? "Explore with sample inventory" : user?.email}</p>
+            <div className="min-w-0">
+              <h1 className="truncate font-display text-xl text-foreground leading-tight">Inventory Manager</h1>
+              <p className="hidden truncate text-xs text-muted-foreground sm:block">{isDemo ? "Explore with sample inventory" : user?.email}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            {isDemo && <Button variant="outline" size="sm" onClick={resetDemo} className="gap-2"><RotateCcw className="h-4 w-4" /><span className="hidden sm:inline">Reset demo</span></Button>}
-            {isDemo && <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-medium text-accent-foreground">Demo mode</span>}
+          {/* On phones the buttons show icons only; their names stay for screen readers. */}
+          <div className="flex shrink-0 items-center gap-2">
+            {isDemo && <Button variant="outline" size="sm" onClick={resetDemo} className="gap-2" aria-label="Reset demo"><RotateCcw className="h-4 w-4" /><span className="hidden sm:inline">Reset demo</span></Button>}
+            {isDemo && <span className="hidden rounded-full bg-accent px-2.5 py-1 text-xs font-medium text-accent-foreground sm:inline">Demo mode</span>}
             <AddItemDialog onAdd={add} />
-            <Button variant="ghost" size="icon" onClick={logout} title="Sign out" className="text-muted-foreground">
+            <Button variant="ghost" size="icon" onClick={logout} title="Sign out" aria-label="Sign out" className="text-muted-foreground">
               <LogOut className="h-4 w-4" />
             </Button>
           </div>

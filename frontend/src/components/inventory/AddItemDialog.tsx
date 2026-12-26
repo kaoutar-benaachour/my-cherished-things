@@ -162,9 +162,9 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="gap-2">
+        <Button className="gap-2" aria-label="Add Item">
           <Plus className="h-4 w-4" />
-          Add Item
+          <span className="hidden sm:inline">Add Item</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
@@ -222,7 +222,7 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
           </div>
 
           {/* Name & Date */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="name">Name *</Label>
               <Input
@@ -245,7 +245,7 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
           </div>
 
           {/* Category & Reference */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>Category</Label>
               <Select value={category} onValueChange={setCategory}>
@@ -289,7 +289,7 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
           {/* Client Info */}
           <div className="rounded-md border bg-muted/30 p-3 space-y-3">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Client Info</p>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="clientCompany">Company</Label>
                 <Input

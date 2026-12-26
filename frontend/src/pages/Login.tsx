@@ -107,7 +107,7 @@ const Login = () => {
               </button>
             </p>
             <div className="relative py-1" aria-hidden="true">
-              <div className="absolute inset-1/2 w-full border-t" />
+              <div className="absolute inset-x-0 top-1/2 border-t" />
               <span className="relative mx-auto block w-fit bg-card px-3 text-xs text-muted-foreground">or</span>
             </div>
             <Button type="button" variant="outline" className="w-full" onClick={() => { enterDemo(); navigate("/", { replace: true }); }}>
