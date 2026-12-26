@@ -1,4 +1,5 @@
 {
   "version": 2,
-  "routes": [{ "src": "/(.*)", "dest": "/api/index.ts" }]
+  "routes": [{ "src": "/(.*)", "dest": "/api/index.ts" }],
+  "crons": [{ "path": "/api/health", "schedule": "0 9 */3 * *" }]
 }

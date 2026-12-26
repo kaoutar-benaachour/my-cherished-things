@@ -5,6 +5,7 @@ import { env } from "./config/env.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import authRoutes from "./routes/auth.routes.js";
 import itemsRoutes from "./routes/items.routes.js";
+import prisma from "./lib/prisma.js";
 
 const app = express();
 
@@ -26,9 +27,15 @@ app.use("/uploads", express.static(path.resolve("uploads")));
 app.use("/api/auth", authRoutes);
 app.use("/api/items", itemsRoutes);
 
-// Health check
-app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok" });
+// Health check. It queries the database, so it reports a real outage, and the
+// scheduled call in vercel.json keeps the free Supabase project from pausing.
+app.get("/api/health", async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ status: "ok", database: "ok" });
+  } catch {
+    res.status(503).json({ status: "error", database: "unreachable" });
+  }
 });
 
 // Error handler (must be last)
