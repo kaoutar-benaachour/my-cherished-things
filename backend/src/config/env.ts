@@ -22,4 +22,7 @@ export const env = {
   SUPABASE_URL: process.env.SUPABASE_URL || "",
   SUPABASE_SERVICE_KEY: process.env.SUPABASE_SERVICE_KEY || "",
   SUPABASE_BUCKET: process.env.SUPABASE_BUCKET || "photos",
+  // Optional: AI suggestions are disabled when no key is set.
+  GEMINI_API_KEY: process.env.GEMINI_API_KEY || "",
+  GEMINI_MODEL: process.env.GEMINI_MODEL || "gemini-flash-lite-latest",
 };

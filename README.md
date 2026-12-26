@@ -22,6 +22,7 @@ On the sign-in page, either:
 - Prisma with PostgreSQL (Supabase)
 - JWT authentication with access and refresh tokens, passwords hashed with bcrypt
 - Photo uploads with Multer, stored in Supabase Storage (or on disk in development)
+- Google Gemini API for AI photo suggestions
 - Vitest and Supertest
 
 Both parts are deployed on Vercel; the API runs as a serverless function.
@@ -31,6 +32,7 @@ Both parts are deployed on Vercel; the API runs as a serverless function.
 - Sign-up and sign-in with short-lived access tokens, refreshed automatically by the frontend; passwords need at least 8 characters
 - Items with name, category, location, notes, date, value, reference and client details
 - Multiple photos per item, uploaded with the item (images only, up to 10 MB each)
+- AI photo suggestions: Gemini suggests an item's name, category, description and value from its photo (signed-in users, free tier, up to 10 per 10 minutes)
 - Search across name, notes and location, a category filter, and grid or list views
 - Every API query is limited to the signed-in user's own items
 - A browser-only demo mode with sample data, no account needed
@@ -50,6 +52,7 @@ All item routes need an `Authorization: Bearer <access token>` header.
 | POST | `/api/items` | Create an item (multipart, with `photos`) |
 | GET / PUT / DELETE | `/api/items/:id` | View, update or delete an item |
 | DELETE | `/api/items/:id/photos/:photoId` | Remove one photo |
+| POST | `/api/items/suggest` | Suggest item details from a photo (multipart, field `photo`) |
 | GET | `/api/health` | API and database status |
 
 ## Running locally

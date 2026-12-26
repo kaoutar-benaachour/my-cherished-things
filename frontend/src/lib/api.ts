@@ -72,6 +72,8 @@ async function errorFrom(res: Response): Promise<Error> {
   return new Error(res.statusText || `Request failed (${res.status})`);
 }
 
+export type ItemSuggestion = { name: string; category: string; description: string; estimatedValue: number };
+
 export const api = {
   async get<T = unknown>(url: string): Promise<T> {
     const res = await request(url);
@@ -110,6 +112,12 @@ export const api = {
     const res = await request(url, { method, body: formData });
     if (!res.ok) throw await errorFrom(res);
     return res.json();
+  },
+
+  async suggestFromPhoto(photo: File): Promise<ItemSuggestion> {
+    const formData = new FormData();
+    formData.append("photo", photo); // must match upload.single("photo") on the backend
+    return api.upload<ItemSuggestion>("/items/suggest", formData);
   },
 
   // Auth-specific (no auto-retry)

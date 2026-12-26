@@ -18,7 +18,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, ImagePlus, X } from "lucide-react";
+import { Plus, ImagePlus, X, Sparkles, Loader2 } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { api, type ItemSuggestion } from "@/lib/api";
 
 interface AddItemDialogProps {
   onAdd: (formData: FormData) => void;
@@ -27,6 +29,15 @@ interface AddItemDialogProps {
 interface PhotoPreview {
   file: File;
   preview: string;
+}
+
+// What the AI last wrote into the form, and from which photo.
+interface AppliedSuggestion {
+  file: File;
+  name: string;
+  category: string;
+  notes: string;
+  price: string;
 }
 
 export function AddItemDialog({ onAdd }: AddItemDialogProps) {
@@ -43,6 +54,15 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
   const [clientCode, setClientCode] = useState("");
   const [clientPhone, setClientPhone] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { isDemo } = useAuth();
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestError, setSuggestError] = useState("");
+  const [applied, setApplied] = useState<AppliedSuggestion | null>(null);
+
+  // A field still belongs to the AI if it is empty or the user has not
+  // changed what the AI wrote. Fields the user edited are never touched.
+  const isAiOwned = (value: string, aiValue: string | undefined) =>
+    !value.trim() || (aiValue !== undefined && value === aiValue);
 
   const reset = () => {
     setName("");
@@ -57,6 +77,8 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
     setArticlePrice("");
     setClientCode("");
     setClientPhone("");
+    setSuggestError("");
+    setApplied(null);
   };
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -70,10 +92,49 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
   };
 
   const removePhoto = (index: number) => {
-    setPhotos((prev) => {
-      URL.revokeObjectURL(prev[index].preview);
-      return prev.filter((_, i) => i !== index);
-    });
+    const removed = photos[index];
+    URL.revokeObjectURL(removed.preview);
+    setPhotos((prev) => prev.filter((_, i) => i !== index));
+
+    // Removing the photo a suggestion came from takes back what the AI wrote,
+    // except fields the user has edited since.
+    if (applied && applied.file === removed.file) {
+      if (name === applied.name) setName("");
+      if (notes === applied.notes) setNotes("");
+      if (articlePrice === applied.price) setArticlePrice("");
+      if (category === applied.category) setCategory(CATEGORIES[0]);
+      setApplied(null);
+    }
+  };
+
+  const applySuggestion = (file: File, suggestion: ItemSuggestion) => {
+    const next: AppliedSuggestion = {
+      file,
+      name: suggestion.name,
+      category: suggestion.category,
+      notes: suggestion.description,
+      price: suggestion.estimatedValue > 0 ? String(suggestion.estimatedValue) : "",
+    };
+    if (isAiOwned(name, applied?.name)) setName(next.name);
+    if (isAiOwned(notes, applied?.notes)) setNotes(next.notes);
+    if (isAiOwned(articlePrice, applied?.price)) setArticlePrice(next.price);
+    setCategory(next.category);
+    setApplied(next);
+  };
+
+  // Uses the first photo.
+  const handleSuggest = async () => {
+    if (photos.length === 0) return;
+    const file = photos[0].file;
+    setSuggesting(true);
+    setSuggestError("");
+    try {
+      applySuggestion(file, await api.suggestFromPhoto(file));
+    } catch (error) {
+      setSuggestError(error instanceof Error ? error.message : "Could not get a suggestion");
+    } finally {
+      setSuggesting(false);
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -121,6 +182,7 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
                   <button
                     type="button"
                     onClick={() => removePhoto(i)}
+                    aria-label="Remove photo"
                     className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground"
                   >
                     <X className="h-3 w-3" />
@@ -135,6 +197,25 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
                 <ImagePlus className="h-5 w-5" />
               </button>
             </div>
+            {photos.length > 0 &&
+              (isDemo ? (
+                <p className="text-xs text-muted-foreground">
+                  Create an account to get AI suggestions from your photo.
+                </p>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="gap-2"
+                  onClick={handleSuggest}
+                  disabled={suggesting}
+                >
+                  {suggesting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                  {suggesting ? "Looking at your photo…" : "Suggest details with AI"}
+                </Button>
+              ))}
+            {suggestError && <p className="text-sm text-destructive">{suggestError}</p>}
             <input
               ref={fileInputRef}
               type="file"

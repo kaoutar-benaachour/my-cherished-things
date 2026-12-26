@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { AppError } from "../lib/errors.js";
 import * as itemsService from "../services/items.service.js";
+import { suggestItemFromPhoto } from "../services/ai.service.js";
 import type { UpdateItemInput } from "../services/items.service.js";
 
 const UPDATABLE_TEXT_FIELDS = [
@@ -98,4 +99,12 @@ export async function removePhoto(req: Request, res: Response) {
     throw new AppError(404, "Photo not found");
   }
   res.json({ message: "Photo deleted" });
+}
+
+export async function suggest(req: Request, res: Response) {
+  if (!req.file) {
+    throw new AppError(400, "Add a photo to get a suggestion");
+  }
+  const suggestion = await suggestItemFromPhoto(req.file.buffer, req.file.mimetype);
+  res.json(suggestion);
 }
