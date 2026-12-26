@@ -48,6 +48,46 @@ describe("login page", () => {
     expect(await screen.findByText("Internal server error")).toBeInTheDocument();
   });
 
+  it("creates an account and opens the inventory", async () => {
+    const registerSpy = vi
+      .spyOn(api, "register")
+      .mockResolvedValue({ accessToken: "a", refreshToken: "r", user: { id: "u", email: "new@example.com" } });
+    renderLogin();
+
+    fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "new@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "long-enough" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(await screen.findByText("Inventory page")).toBeInTheDocument();
+    expect(registerSpy).toHaveBeenCalledWith("new@example.com", "long-enough");
+  });
+
+  it("asks for a longer password before creating an account", async () => {
+    const registerSpy = vi.spyOn(api, "register");
+    renderLogin();
+
+    fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "new@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "short" } });
+    fireEvent.submit(screen.getByRole("button", { name: "Create account" }).closest("form")!);
+
+    expect(await screen.findByText("Password must be at least 8 characters")).toBeInTheDocument();
+    expect(registerSpy).not.toHaveBeenCalled();
+  });
+
+  it("shows the server's message when the email is already registered", async () => {
+    vi.spyOn(api, "register").mockRejectedValue(new Error("Email already registered"));
+    renderLogin();
+
+    fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "taken@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "long-enough" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(await screen.findByText("Email already registered")).toBeInTheDocument();
+  });
+
   it("opens the browser-only demo without signing in", async () => {
     const loginSpy = vi.spyOn(api, "login");
     renderLogin();

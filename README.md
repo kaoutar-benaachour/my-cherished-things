@@ -4,7 +4,10 @@ A full-stack inventory app for keeping track of personal belongings. Each item r
 
 **Live demo:** [vaultivo.vercel.app](https://vaultivo.vercel.app/)
 
-On the sign-in page, choose **Try the demo** to explore with sample items. The demo runs entirely in your browser: changes are saved locally and can be reset at any time. Signing in with an account uses the live API and database.
+On the sign-in page, either:
+
+- choose **Try the demo** to explore with sample items. The demo runs entirely in your browser: changes are saved locally and can be reset at any time.
+- or choose **Create an account** to use the live API and database, with your own items and photos.
 
 ## Tech stack
 
@@ -25,7 +28,7 @@ Both parts are deployed on Vercel; the API runs as a serverless function.
 
 ## Features
 
-- Account sign-in with short-lived access tokens, refreshed automatically by the frontend
+- Sign-up and sign-in with short-lived access tokens, refreshed automatically by the frontend; passwords need at least 8 characters
 - Items with name, category, location, notes, date, value, reference and client details
 - Multiple photos per item, uploaded with the item (images only, up to 10 MB each)
 - Search across name, notes and location, a category filter, and grid or list views
@@ -80,4 +83,4 @@ cd backend && npm test
 cd frontend && npm test
 ```
 
-The backend tests cover sign-up, sign-in, token refresh, the health check, and the item routes, including access to other users' items and upload validation. They use a stand-in for the database, so no database is needed. The frontend tests cover the API client, the login page and the demo inventory. GitHub Actions runs both test suites, the frontend lint and both builds on every push to `main`.
+The backend tests cover sign-up (including validation), sign-in, token refresh, the health check, and the item routes, including access to other users' items and upload validation. They use a stand-in for the database, so no database is needed. The frontend tests cover the API client, sign-in and account creation, and the demo inventory. GitHub Actions runs both test suites, the frontend lint and both builds on every push to `main`.

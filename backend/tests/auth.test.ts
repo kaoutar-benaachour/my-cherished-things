@@ -17,6 +17,16 @@ describe("POST /api/auth/register", () => {
     expect(res.status).toBe(400);
   });
 
+  it("rejects a malformed email and a short password", async () => {
+    const badEmail = await request(app).post("/api/auth/register").send({ email: "not-an-email", password: "secret-pass" });
+    const shortPassword = await request(app).post("/api/auth/register").send({ email: user.email, password: "short" });
+
+    expect(badEmail.status).toBe(400);
+    expect(shortPassword.status).toBe(400);
+    expect(shortPassword.body.error).toBe("Password must be at least 8 characters");
+    expect(prismaMock.user.create).not.toHaveBeenCalled();
+  });
+
   it("rejects an email that is already registered", async () => {
     prismaMock.user.findUnique.mockResolvedValue({ ...user, password: "hash" });
     const res = await request(app).post("/api/auth/register").send({ email: user.email, password: "secret-pass" });

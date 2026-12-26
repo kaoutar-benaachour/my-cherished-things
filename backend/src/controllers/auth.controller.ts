@@ -9,10 +9,19 @@ import {
   verifyRefreshToken,
 } from "../services/auth.service.js";
 
+const MIN_PASSWORD_LENGTH = 8;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export async function register(req: Request, res: Response) {
   const { email, password } = req.body;
   if (!email || !password) {
     throw new AppError(400, "Email and password are required");
+  }
+  if (typeof email !== "string" || !EMAIL_PATTERN.test(email)) {
+    throw new AppError(400, "Enter a valid email address");
+  }
+  if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
+    throw new AppError(400, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
   }
 
   const existing = await prisma.user.findUnique({ where: { email } });
