@@ -9,8 +9,9 @@ import { LoadStatus } from "@/components/inventory/LoadStatus";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { LogOut, LayoutGrid, List, RotateCcw } from "lucide-react";
+import { FileText, LogOut, LayoutGrid, List, RotateCcw } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { formatCurrency } from "@/lib/inventory";
 import { SORT_OPTIONS, totalValue, type SortKey } from "@/lib/insights";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -117,10 +118,13 @@ const Index = () => {
         </div>
 
         {items.length > 0 && (
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground" aria-live="polite">
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="w-full text-sm text-muted-foreground sm:mr-auto sm:w-auto" aria-live="polite">
               {items.length} item{items.length !== 1 ? "s" : ""}, {formatCurrency(totalValue(items))}
             </p>
+            <Button asChild variant="outline" className="flex-1 gap-2 sm:flex-none">
+              <Link to="/report"><FileText className="h-4 w-4" /> Report</Link>
+            </Button>
             <Select value={sort} onValueChange={(value) => setSort(value as SortKey)}>
               <SelectTrigger className="w-48 shrink-0" aria-label="Sort items">
                 <SelectValue />
