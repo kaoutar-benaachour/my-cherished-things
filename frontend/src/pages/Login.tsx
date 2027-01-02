@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
+import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Package, Eye, EyeOff } from "lucide-react";
+import { PhotoCollage } from "@/components/PhotoCollage";
+import { Eye, EyeOff } from "lucide-react";
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -44,18 +45,32 @@ const Login = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <Card className="w-full max-w-sm shadow-elevated">
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-            <Package className="h-6 w-6 text-primary" />
+    <div className="grid min-h-screen bg-background lg:grid-cols-[minmax(26rem,2fr)_3fr]">
+      <main className="flex flex-col justify-center px-6 py-8 sm:px-10">
+        <div className="mx-auto w-full max-w-sm">
+          <div className="flex items-center gap-3">
+            <Logo />
+            <span className="font-display text-2xl text-foreground">Vaultivo</span>
           </div>
-          <CardTitle className="font-display text-2xl">My Inventory</CardTitle>
-          <CardDescription>
-            {isRegister ? "Create an account to start your inventory" : "Sign in to manage your items"}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+          <h1 className="mt-8 text-balance font-display text-4xl leading-tight text-foreground">
+            Know what you own, and what it’s worth
+          </h1>
+          <p className="mt-3 text-muted-foreground">
+            Add a photo and let AI fill in the details.
+          </p>
+
+          <Button type="button" size="lg" className="mt-8 w-full" onClick={() => { enterDemo(); navigate("/", { replace: true }); }}>
+            Try the demo
+          </Button>
+          <p className="mt-2 text-center text-xs text-muted-foreground">No account needed</p>
+
+          <div className="relative my-6" aria-hidden="true">
+            <div className="absolute inset-x-0 top-1/2 border-t" />
+            <span className="relative mx-auto block w-fit bg-background px-3 text-xs text-muted-foreground">
+              {isRegister ? "or create an account" : "or sign in"}
+            </span>
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
@@ -97,7 +112,7 @@ const Login = () => {
             {error && (
               <p className="text-sm text-destructive">{error}</p>
             )}
-            <Button type="submit" className="w-full" disabled={submitting}>
+            <Button type="submit" variant="outline" className="w-full" disabled={submitting}>
               {isRegister ? "Create account" : "Sign in"}
             </Button>
             <p className="text-center text-sm text-muted-foreground">
@@ -106,16 +121,10 @@ const Login = () => {
                 {isRegister ? "Sign in" : "Create an account"}
               </button>
             </p>
-            <div className="relative py-1" aria-hidden="true">
-              <div className="absolute inset-x-0 top-1/2 border-t" />
-              <span className="relative mx-auto block w-fit bg-card px-3 text-xs text-muted-foreground">or</span>
-            </div>
-            <Button type="button" variant="outline" className="w-full" onClick={() => { enterDemo(); navigate("/", { replace: true }); }}>
-              Try the demo
-            </Button>
           </form>
-        </CardContent>
-      </Card>
+        </div>
+      </main>
+      <PhotoCollage />
     </div>
   );
 };

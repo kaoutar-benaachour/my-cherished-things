@@ -1,3 +1,5 @@
+import { format, isValid, parseISO } from "date-fns";
+
 export interface Photo {
   id: string;
   url: string;
@@ -32,22 +34,15 @@ export const CATEGORIES = [
   "Other",
 ] as const;
 
-export const CATEGORY_ICONS: Record<string, string> = {
-  Electronics: "\uD83D\uDCBB",
-  Furniture: "\uD83E\uDE91",
-  Clothing: "\uD83D\uDC55",
-  Books: "\uD83D\uDCDA",
-  Kitchen: "\uD83C\uDF73",
-  Tools: "\uD83D\uDD27",
-  Sports: "\u26BD",
-  Collectibles: "\uD83C\uDFAD",
-  Documents: "\uD83D\uDCC4",
-  Other: "\uD83D\uDCE6",
-};
-
 export function formatCurrency(amount: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
   }).format(amount);
+}
+
+/** Formats a YYYY-MM-DD date as that calendar day, whatever the time zone. */
+export function formatDate(date: string, pattern = "MMM d, yyyy"): string {
+  const parsed = parseISO(date);
+  return isValid(parsed) ? format(parsed, pattern) : date;
 }

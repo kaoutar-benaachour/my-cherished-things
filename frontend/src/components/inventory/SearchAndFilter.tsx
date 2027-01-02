@@ -3,6 +3,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { describeFilters, type SearchFilters } from "@/lib/searchFilters";
 
+const EXAMPLE_SEARCHES = ["electronics over $200", "things in the garage", "furniture bought since 2025"];
+
 interface SearchAndFilterProps {
   search: string;
   onSearchChange: (value: string) => void;
@@ -35,16 +37,15 @@ export function SearchAndFilter({
 
   return (
     <div className="space-y-3">
-      {/* The chips get their own row until the screen is wide enough for both. */}
-      <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
-        <div className="flex flex-1 gap-2">
+      <div className="flex flex-col gap-3">
+        <div className="flex gap-2">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && runAiSearch()}
-              placeholder='Search, or ask: "electronics in the office over $200"'
+              placeholder="Search, or ask in your own words"
               aria-label="Search items"
               className="pl-9"
             />
@@ -77,6 +78,24 @@ export function SearchAndFilter({
           ))}
         </div>
       </div>
+
+      {/* Shown once there are items to search ("All" is always in the list). */}
+      {categories.length > 1 && !search && !aiSearch && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1"><Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" /> Ask in your own words:</span>
+          {EXAMPLE_SEARCHES.map((example) => (
+            <button
+              key={example}
+              type="button"
+              onClick={() => onAiSearch(example)}
+              disabled={aiPending}
+              className="underline decoration-dotted underline-offset-4 hover:text-foreground disabled:opacity-50"
+            >
+              {example}
+            </button>
+          ))}
+        </div>
+      )}
 
       {aiError && <p className="text-sm text-destructive">{aiError}</p>}
 

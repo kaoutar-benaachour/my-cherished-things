@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { format, isValid, parseISO } from "date-fns";
+import { format } from "date-fns";
 import { ArrowLeft, FileSpreadsheet, Loader2, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LoadStatus } from "@/components/inventory/LoadStatus";
@@ -8,14 +8,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useInventory } from "@/hooks/useInventory";
 import { downloadCsv } from "@/lib/csv";
 import { sortItems, totalValue, valueBy } from "@/lib/insights";
-import { formatCurrency, type InventoryItem } from "@/lib/inventory";
+import { formatCurrency, formatDate, type InventoryItem } from "@/lib/inventory";
 
 const PHOTOS_PER_ITEM = 3;
-
-const formatDate = (date: string) => {
-  const parsed = parseISO(date);
-  return isValid(parsed) ? format(parsed, "MMMM d, yyyy") : date;
-};
 
 /** Waits for the photos, so none are missing from the PDF. Gives up after 10 seconds. */
 async function photosReady(container: HTMLElement | null) {
@@ -60,7 +55,7 @@ const Report = () => {
       <header className="border-b bg-card print:hidden">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2 px-4 py-4 sm:px-6">
           <Button asChild variant="ghost" size="sm" className="gap-2 text-muted-foreground">
-            <Link to="/"><ArrowLeft className="h-4 w-4" /> Back</Link>
+            <Link to="/dashboard"><ArrowLeft className="h-4 w-4" /> Back</Link>
           </Button>
           {ready && items.length > 0 && (
             <div className="flex flex-wrap gap-2">
@@ -132,7 +127,7 @@ const Report = () => {
 
 function ReportItem({ item }: { item: InventoryItem }) {
   const details = [
-    ["Date", item.date && formatDate(item.date)],
+    ["Date", item.date && formatDate(item.date, "MMMM d, yyyy")],
     ["Location", item.location],
     ["Reference", item.reference],
   ].filter(([, value]) => value);
