@@ -30,7 +30,19 @@
     <meta property="og:image" content="https://vaultivo.vercel.app/app-preview.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fdfdfb" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1f1c19" />
+
+    <!-- Sets dark mode before the first paint, so the page does not flash white. "theme" is saved by next-themes. -->
+    <script>
+      try {
+        const theme = localStorage.getItem("theme");
+        const dark = theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+      } catch {
+        // Storage is blocked: the app picks the theme once it loads.
+      }
+    </script>
 
     <link rel="icon" href="/favicon.svg" />
   </head>

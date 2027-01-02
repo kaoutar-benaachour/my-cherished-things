@@ -53,43 +53,48 @@
     --shadow-elevated: 0 10px 30px -8px hsl(28 80% 52% / 0.12), 0 4px 8px -4px hsl(30 10% 12% / 0.06);
   }
 
-  .dark {
-    --background: 30 10% 8%;
-    --foreground: 40 15% 92%;
+  /* Only on screen, so the insurance report always prints in light colors. */
+  @media screen {
+    .dark {
+      color-scheme: dark;
 
-    --card: 30 10% 11%;
-    --card-foreground: 40 15% 92%;
+      --background: 30 10% 8%;
+      --foreground: 40 15% 92%;
 
-    --popover: 30 10% 11%;
-    --popover-foreground: 40 15% 92%;
+      --card: 30 10% 11%;
+      --card-foreground: 40 15% 92%;
 
-    --primary: 28 80% 55%;
-    --primary-foreground: 30 10% 8%;
+      --popover: 30 10% 11%;
+      --popover-foreground: 40 15% 92%;
 
-    --secondary: 30 12% 18%;
-    --secondary-foreground: 40 15% 85%;
+      --primary: 28 80% 55%;
+      --primary-foreground: 30 10% 8%;
 
-    --muted: 30 10% 16%;
-    --muted-foreground: 35 10% 55%;
+      --secondary: 30 12% 18%;
+      --secondary-foreground: 40 15% 85%;
 
-    --accent: 28 40% 18%;
-    --accent-foreground: 28 80% 70%;
+      --muted: 30 10% 16%;
+      --muted-foreground: 35 10% 62%;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 100%;
+      --accent: 28 40% 18%;
+      --accent-foreground: 28 80% 70%;
 
-    --border: 30 10% 18%;
-    --input: 30 10% 18%;
-    --ring: 28 80% 55%;
+      --destructive: 0 75% 66%;
+      --destructive-foreground: 30 10% 8%;
 
-    --sidebar-background: 30 10% 10%;
-    --sidebar-foreground: 40 15% 85%;
-    --sidebar-primary: 28 80% 55%;
-    --sidebar-primary-foreground: 30 10% 8%;
-    --sidebar-accent: 30 12% 18%;
-    --sidebar-accent-foreground: 40 15% 85%;
-    --sidebar-border: 30 10% 18%;
-    --sidebar-ring: 28 80% 55%;
+      --border: 30 10% 18%;
+      --input: 30 10% 18%;
+      --ring: 28 80% 55%;
+
+      --sidebar-background: 30 10% 10%;
+      --sidebar-foreground: 40 15% 85%;
+      --sidebar-primary: 28 80% 55%;
+      --sidebar-primary-foreground: 30 10% 8%;
+      --sidebar-accent: 30 12% 18%;
+      --sidebar-accent-foreground: 40 15% 85%;
+      --sidebar-border: 30 10% 18%;
+      --sidebar-ring: 28 80% 55%;
+    }
   }
 }
 

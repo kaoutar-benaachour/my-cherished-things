@@ -5,6 +5,7 @@ import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { PhotoCollage } from "@/components/PhotoCollage";
 import { Eye, EyeOff } from "lucide-react";
 
@@ -51,6 +52,7 @@ const Login = () => {
           <div className="flex items-center gap-3">
             <Logo />
             <span className="font-display text-2xl text-foreground">Vaultivo</span>
+            <ThemeToggle className="ml-auto" />
           </div>
           <h1 className="mt-8 text-balance font-display text-4xl leading-tight text-foreground">
             Know what you own, and what it’s worth
