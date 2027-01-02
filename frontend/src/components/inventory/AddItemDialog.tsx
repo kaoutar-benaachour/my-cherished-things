@@ -21,9 +21,11 @@ import {
 import { Plus, ImagePlus, X, Sparkles, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { api, type ItemSuggestion } from "@/lib/api";
+import { preparePhotos } from "@/lib/photos";
+import { useToast } from "@/hooks/use-toast";
 
 interface AddItemDialogProps {
-  onAdd: (formData: FormData) => void;
+  onAdd: (formData: FormData) => Promise<unknown>;
 }
 
 interface PhotoPreview {
@@ -55,6 +57,9 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
   const [clientPhone, setClientPhone] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { isDemo } = useAuth();
+  const { toast } = useToast();
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [suggesting, setSuggesting] = useState(false);
   const [suggestError, setSuggestError] = useState("");
   const [applied, setApplied] = useState<AppliedSuggestion | null>(null);
@@ -78,6 +83,7 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
     setClientCode("");
     setClientPhone("");
     setSuggestError("");
+    setSaveError("");
     setApplied(null);
   };
 
@@ -129,7 +135,8 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
     setSuggesting(true);
     setSuggestError("");
     try {
-      applySuggestion(file, await api.suggestFromPhoto(file, isDemo));
+      const [small] = await preparePhotos([file]);
+      applySuggestion(file, await api.suggestFromPhoto(small, isDemo));
     } catch (error) {
       setSuggestError(error instanceof Error ? error.message : "Could not get a suggestion");
     } finally {
@@ -137,9 +144,9 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || saving) return;
 
     const formData = new FormData();
     formData.append("name", name.trim());
@@ -152,15 +159,25 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
     formData.append("articlePrice", articlePrice || "0");
     formData.append("clientCode", clientCode.trim());
     formData.append("clientPhone", clientPhone.trim());
-    photos.forEach((p) => formData.append("photos", p.file));
 
-    onAdd(formData);
-    reset();
-    setOpen(false);
+    setSaving(true);
+    setSaveError("");
+    try {
+      const files = await preparePhotos(photos.map((p) => p.file));
+      files.forEach((file) => formData.append("photos", file));
+      await onAdd(formData);
+      toast({ title: "Item added", description: `${name.trim()} is in your inventory.` });
+      reset();
+      setOpen(false);
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "Could not save the item");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(next) => !saving && setOpen(next)}>
       <DialogTrigger asChild>
         <Button className="gap-2" aria-label="Add Item">
           <Plus className="h-4 w-4" />
@@ -343,8 +360,10 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
             />
           </div>
 
-          <Button type="submit" className="w-full">
-            Add to Inventory
+          {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
+          <Button type="submit" className="w-full gap-2" disabled={saving}>
+            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+            {saving ? "Saving…" : "Add to Inventory"}
           </Button>
         </form>
       </DialogContent>

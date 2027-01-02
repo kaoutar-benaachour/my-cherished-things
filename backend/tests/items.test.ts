@@ -9,13 +9,17 @@ vi.mock("../src/services/storage.service.js", () => ({
 }));
 
 const { default: app } = await import("../src/app.js");
+const { deleteFile, uploadFile } = await import("../src/services/storage.service.js");
 const { signAccessToken } = await import("../src/services/auth.service.js");
 
 const token = signAccessToken({ userId: "user-1", email: "owner@example.com" });
 const auth = { Authorization: `Bearer ${token}` };
 const item = { id: "item-1", name: "Film camera", category: "Collectibles", userId: "user-1", photos: [] };
 
-beforeEach(() => resetPrismaMock());
+beforeEach(() => {
+  resetPrismaMock();
+  vi.mocked(deleteFile).mockClear();
+});
 
 describe("authentication", () => {
   it("rejects requests without a token", async () => {
@@ -67,9 +71,7 @@ describe("POST /api/items", () => {
   });
 
   it("creates an item with its uploaded photo", async () => {
-    prismaMock.item.create.mockResolvedValue(item);
-    prismaMock.photo.create.mockResolvedValue({});
-    prismaMock.item.findUnique.mockResolvedValue({ ...item, photos: [{ id: "p1", url: "https://storage.test/camera.jpg" }] });
+    prismaMock.item.create.mockResolvedValue({ ...item, photos: [{ id: "p1", url: "https://storage.test/camera.jpg" }] });
 
     const res = await request(app)
       .post("/api/items")
@@ -83,7 +85,20 @@ describe("POST /api/items", () => {
     expect(res.body.photos).toHaveLength(1);
     const { data } = prismaMock.item.create.mock.calls[0][0];
     expect(data).toMatchObject({ name: "Film camera", category: "Collectibles", articlePrice: 189.5, userId: "user-1" });
-    expect(prismaMock.photo.create).toHaveBeenCalledTimes(1);
+    expect(data.photos.create).toEqual([{ key: "photos/camera.jpg", url: "https://storage.test/camera.jpg" }]);
+  });
+
+  it("does not create the item when a photo upload fails", async () => {
+    vi.mocked(uploadFile).mockRejectedValueOnce(new Error("storage is down"));
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    const res = await request(app)
+      .post("/api/items")
+      .set(auth)
+      .field("name", "Film camera")
+      .field("category", "Collectibles")
+      .attach("photos", Buffer.from("fake image"), { filename: "camera.jpg", contentType: "image/jpeg" });
+    expect(res.status).toBe(500);
+    expect(prismaMock.item.create).not.toHaveBeenCalled();
   });
 
   it("rejects a file that is not an image with a 400", async () => {
@@ -95,6 +110,33 @@ describe("POST /api/items", () => {
       .attach("photos", Buffer.from("plain text"), { filename: "notes.txt", contentType: "text/plain" });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("Only image files are allowed");
+  });
+});
+
+describe("PUT /api/items/:id", () => {
+  it.each([[["p1"]], [["p1", "p2"]]])("removes the photos %j from the item", async (ids) => {
+    prismaMock.item.findFirst.mockResolvedValue(item);
+    prismaMock.item.update.mockResolvedValue(item);
+    prismaMock.item.findUnique.mockResolvedValue(item);
+    prismaMock.photo.findMany.mockResolvedValue(ids.map((id) => ({ id, key: `photos/${id}.jpg` })));
+
+    const req = request(app).put("/api/items/item-1").set(auth).field("name", "Film camera");
+    for (const id of ids) req.field("removePhotoIds", id);
+    const res = await req;
+
+    expect(res.status).toBe(200);
+    expect(prismaMock.photo.findMany).toHaveBeenCalledWith({ where: { id: { in: ids }, itemId: "item-1" } });
+    expect(prismaMock.photo.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ids } } });
+    expect(deleteFile).toHaveBeenCalledTimes(ids.length);
+  });
+
+  it("leaves photos alone when none are marked for removal", async () => {
+    prismaMock.item.findFirst.mockResolvedValue(item);
+    prismaMock.item.update.mockResolvedValue(item);
+    prismaMock.item.findUnique.mockResolvedValue(item);
+    const res = await request(app).put("/api/items/item-1").set(auth).field("name", "Film camera");
+    expect(res.status).toBe(200);
+    expect(prismaMock.photo.deleteMany).not.toHaveBeenCalled();
   });
 });
 

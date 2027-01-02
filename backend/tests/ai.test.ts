@@ -8,7 +8,7 @@ const { default: app } = await import("../src/app.js");
 const { env } = await import("../src/config/env.js");
 const { signAccessToken } = await import("../src/services/auth.service.js");
 const { parseSuggestion, parseSearchFilters } = await import("../src/services/ai.service.js");
-const { resetAiRateLimit } = await import("../src/middleware/aiRateLimit.js");
+const { resetRateLimits } = await import("../src/middleware/rateLimit.js");
 
 const auth = { Authorization: `Bearer ${signAccessToken({ userId: "user-1", email: "owner@example.com" })}` };
 const photo = Buffer.from("fake image bytes");
@@ -34,7 +34,7 @@ let fetchMock: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   resetPrismaMock();
-  resetAiRateLimit();
+  resetRateLimits();
   env.GEMINI_API_KEY = "test-key";
   fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);

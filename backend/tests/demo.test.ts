@@ -6,7 +6,7 @@ vi.mock("../src/lib/prisma.js", async () => ({ default: (await import("./helpers
 
 const { default: app } = await import("../src/app.js");
 const { env } = await import("../src/config/env.js");
-const { resetAiRateLimit } = await import("../src/middleware/aiRateLimit.js");
+const { resetRateLimits } = await import("../src/middleware/rateLimit.js");
 
 function geminiReply(value: unknown) {
   const body = { candidates: [{ content: { parts: [{ text: JSON.stringify(value) }] } }] };
@@ -21,7 +21,7 @@ let fetchMock: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   resetPrismaMock();
-  resetAiRateLimit();
+  resetRateLimits();
   env.GEMINI_API_KEY = "test-key";
   fetchMock = vi.fn(async () => geminiReply({ category: "Books" }));
   vi.stubGlobal("fetch", fetchMock);

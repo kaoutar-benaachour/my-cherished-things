@@ -8,20 +8,26 @@ import { useAuth } from "@/contexts/AuthContext";
 
 export function useInventory() {
   const queryClient = useQueryClient();
-  const { isDemo } = useAuth();
-  const inventoryQueryKey = useMemo(() => ["items", isDemo ? "demo" : "account"], [isDemo]);
+  const { isDemo, user } = useAuth();
+  // Keyed by account, so signing in as someone else never shows the previous user's cached items.
+  const inventoryQueryKey = useMemo(
+    () => (isDemo ? ["items", "demo"] : ["items", "account", user?.email]),
+    [isDemo, user?.email]
+  );
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
   // Filters from the AI search, and the sentence they came from.
   const [aiSearch, setAiSearch] = useState<{ query: string; filters: SearchFilters } | null>(null);
 
-  const { data: items = [], isLoading } = useQuery<InventoryItem[]>({
+  const { data: items = [], isLoading, isLoadingError, error, refetch } = useQuery<InventoryItem[]>({
     queryKey: inventoryQueryKey,
     queryFn: () => isDemo ? getDemoItems() : api.get<InventoryItem[]>("/items"),
     initialData: isDemo ? getDemoItems() : undefined,
   });
 
+  // networkMode "always": when offline, fail with an error instead of waiting silently.
   const addMutation = useMutation({
+    networkMode: "always",
     mutationFn: async (formData: FormData) => {
       if (!isDemo) return api.upload("/items", formData);
       const item = await formDataToDemoItem(formData);
@@ -32,6 +38,7 @@ export function useInventory() {
   });
 
   const updateMutation = useMutation({
+    networkMode: "always",
     mutationFn: async ({ id, formData }: { id: string; formData: FormData }) => {
       if (!isDemo) return api.upload(`/items/${id}`, formData, "PUT");
       const items = getDemoItems();
@@ -45,12 +52,15 @@ export function useInventory() {
   });
 
   const removeMutation = useMutation({
-    mutationFn: (id: string) => {
+    networkMode: "always",
+    mutationFn: async (id: string) => {
       if (!isDemo) return api.del(`/items/${id}`);
       saveDemoItems(getDemoItems().filter((item) => item.id !== id));
-      return Promise.resolve();
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: inventoryQueryKey }),
+    onSuccess: (_result, id) => {
+      queryClient.setQueryData<InventoryItem[]>(inventoryQueryKey, (old) => old?.filter((item) => item.id !== id));
+      void queryClient.invalidateQueries({ queryKey: inventoryQueryKey });
+    },
   });
 
   // Turns the sentence in the search box into filters. On success the box is
@@ -76,13 +86,14 @@ export function useInventory() {
     aiSearchMutation.reset();
   }, [aiSearchMutation]);
 
+  // These reject when the request fails, so callers can show the error.
   const add = useCallback(
-    (formData: FormData) => addMutation.mutate(formData),
+    (formData: FormData) => addMutation.mutateAsync(formData),
     [addMutation]
   );
 
   const remove = useCallback(
-    (id: string) => removeMutation.mutate(id),
+    (id: string) => removeMutation.mutateAsync(id),
     [removeMutation]
   );
 
@@ -95,7 +106,7 @@ export function useInventory() {
   }, [inventoryQueryKey, queryClient]);
 
   const update = useCallback(
-    (id: string, formData: FormData) => updateMutation.mutate({ id, formData }),
+    (id: string, formData: FormData) => updateMutation.mutateAsync({ id, formData }),
     [updateMutation]
   );
 
@@ -128,6 +139,8 @@ export function useInventory() {
     items: filtered,
     allItems: items,
     isLoading,
+    loadError: isLoadingError ? error : null,
+    reload: () => void refetch(),
     search,
     setSearch,
     categoryFilter,
