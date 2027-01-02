@@ -40,26 +40,23 @@ export function DeleteItemDialog({ item, onDelete, onDeleted, children }: Delete
   };
 
   return (
-    // React passes clicks inside the dialog up to the item card, which would open the item.
-    <span className="contents" onClick={(e) => e.stopPropagation()}>
-      <AlertDialog open={open} onOpenChange={(next) => !deleting && setOpen(next)}>
-        <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete {item.name}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This permanently removes the item and its photos. You cannot undo it.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
-            <Button variant="destructive" className="gap-2" onClick={handleDelete} disabled={deleting}>
-              {deleting && <Loader2 className="h-4 w-4 animate-spin" />}
-              {deleting ? "Deleting…" : "Delete item"}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </span>
+    <AlertDialog open={open} onOpenChange={(next) => !deleting && setOpen(next)}>
+      <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete {item.name}?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This permanently removes the item and its photos. You cannot undo it.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+          <Button variant="destructive" className="gap-2" onClick={handleDelete} disabled={deleting}>
+            {deleting && <Loader2 className="h-4 w-4 animate-spin" />}
+            {deleting ? "Deleting…" : "Delete item"}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

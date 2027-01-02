@@ -20,12 +20,21 @@ export function clearTokens() {
   localStorage.removeItem("refreshToken");
 }
 
+// The browser's own message for an unreachable server is just "Failed to fetch".
+async function send(url: string, options: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, options);
+  } catch {
+    throw new Error("Could not reach the server. Check your connection and try again.");
+  }
+}
+
 async function refreshAccessToken(): Promise<string | null> {
   const refreshToken = getRefreshToken();
   if (!refreshToken) return null;
 
   try {
-    const res = await fetch(`${BASE_URL}/auth/refresh`, {
+    const res = await send(`${BASE_URL}/auth/refresh`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refreshToken }),
@@ -46,14 +55,14 @@ async function request(url: string, options: RequestInit = {}): Promise<Response
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  let res = await fetch(`${BASE_URL}${url}`, { ...options, headers });
+  let res = await send(`${BASE_URL}${url}`, { ...options, headers });
 
   // If 401, try to refresh token and retry once
   if (res.status === 401) {
     const newToken = await refreshAccessToken();
     if (newToken) {
       headers.set("Authorization", `Bearer ${newToken}`);
-      res = await fetch(`${BASE_URL}${url}`, { ...options, headers });
+      res = await send(`${BASE_URL}${url}`, { ...options, headers });
     }
   }
 
@@ -130,7 +139,7 @@ export const api = {
 
   // Auth-specific (no auto-retry)
   async login(email: string, password: string): Promise<AuthResponse> {
-    const res = await fetch(`${BASE_URL}/auth/login`, {
+    const res = await send(`${BASE_URL}/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
@@ -142,7 +151,7 @@ export const api = {
   },
 
   async register(email: string, password: string): Promise<AuthResponse> {
-    const res = await fetch(`${BASE_URL}/auth/register`, {
+    const res = await send(`${BASE_URL}/auth/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),

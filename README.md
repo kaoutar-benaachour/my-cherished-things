@@ -4,6 +4,12 @@ A full-stack inventory app for keeping track of personal belongings. Each item r
 
 **Live demo:** [vaultivo.vercel.app](https://vaultivo.vercel.app/)
 
+![The Vaultivo main page, with search, categories and item photos](docs/screenshots/home.jpg)
+
+| Dashboard | Item page | Sign-in page |
+| --- | --- | --- |
+| ![Total value, value by category and location, and the most valuable items](docs/screenshots/dashboard.jpg) | ![An item with its photos and details](docs/screenshots/item.jpg) | ![The sign-in page, with a button to try the demo](docs/screenshots/login.jpg) |
+
 On the sign-in page, either:
 
 - choose **Try the demo** to explore with sample items. The demo runs entirely in your browser: changes are saved locally and can be reset at any time. The AI features work in the demo too.
@@ -34,7 +40,7 @@ Both parts are deployed on Vercel; the API runs as a serverless function.
 - Multiple photos per item, uploaded with the item (images only, up to 10 at a time). Large photos are shrunk in the browser before upload, to fit the host's request limit
 - AI photo suggestions: Gemini suggests an item's name, category, description and value from its photo (signed-in users)
 - AI search: type a sentence such as "electronics in the office over $200" and Gemini turns it into filters, shown as chips you can clear. Gemini sees only the sentence, never your items. Both AI features use the free tier and share a limit of 20 requests per user every 10 minutes. In the demo they need no account and are limited to 15 requests per visitor every 10 minutes and 250 a day for all demo visitors together
-- Total value of the inventory, with a breakdown by category and location
+- A dashboard with the total value, a breakdown by category and location, and the most valuable items
 - Insurance report of the whole inventory, with photos and subtotals by category: print it, save it as a PDF, or download a CSV
 - Sorting by price, name, date or most recently added; the choice is remembered in the browser
 - Search across name, notes and location, a category filter, and grid or list views

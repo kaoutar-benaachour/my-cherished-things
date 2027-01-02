@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
-import { DEMO_ITEMS } from "@/lib/demoInventory";
+import { DEMO_ITEMS, saveDemoItems } from "@/lib/demoInventory";
 import type { InventoryItem } from "@/lib/inventory";
 import { sortItems, valueBy } from "@/lib/insights";
+import Dashboard from "@/pages/Dashboard";
 import Index from "@/pages/Index";
+import ItemDetail from "@/pages/ItemDetail";
 
 const item = (name: string, fields: Partial<InventoryItem> = {}): InventoryItem => ({
   ...DEMO_ITEMS[0], id: name, name, articlePrice: 0, date: "", location: "", ...fields,
@@ -51,42 +53,65 @@ describe("valueBy", () => {
   });
 });
 
-describe("inventory page", () => {
+describe("items page and dashboard", () => {
   beforeEach(() => {
     localStorage.clear();
     localStorage.setItem("inventoryDemoMode", "true");
   });
 
-  const renderPage = () =>
+  const renderPage = (page = <Index />) =>
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter><AuthProvider><Index /></AuthProvider></MemoryRouter>
+        <MemoryRouter><AuthProvider>{page}</AuthProvider></MemoryRouter>
       </QueryClientProvider>,
     );
 
-  it("shows the total and the breakdown, and updates the running total when filtered", () => {
-    renderPage();
-    expect(screen.getByText("$1,609.00")).toBeInTheDocument();
+  it("shows the total, the breakdown and the most valuable items on the dashboard", () => {
+    renderPage(<Dashboard />);
+    expect(screen.getByText("$4,532.00")).toBeInTheDocument();
     const byCategory = within(screen.getByRole("list", { name: "Value by category" }));
-    expect(byCategory.getAllByRole("listitem")[0]).toHaveTextContent("Electronics$740.0046% of total, 1 item");
-
-    fireEvent.click(screen.getByRole("button", { name: "Books" }));
-    expect(screen.getByText("1 item, $95.00")).toBeInTheDocument();
-    expect(screen.getByText("$1,609.00")).toBeInTheDocument();
+    expect(byCategory.getAllByRole("listitem")[0]).toHaveTextContent("Furniture 3 items33% $1,505.00");
+    const top = within(screen.getByRole("list", { name: "Most valuable items" })).getAllByRole("link");
+    expect(top).toHaveLength(5);
+    expect(top[0]).toHaveTextContent("Green velvet sofa");
+    expect(screen.getByRole("link", { name: "Insurance report" })).toHaveAttribute("href", "/report");
   });
 
-  it("remembers the sort order and a closed breakdown", () => {
-    localStorage.setItem("inventorySort", '"priceHigh"');
-    const { unmount } = renderPage();
-    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toContain("Ultrabook 14-inch");
-    const cards = () => screen.getAllByRole("button", { name: /^Delete / }).map((b) => b.getAttribute("aria-label"));
-    expect(cards()[0]).toBe("Delete Ultrabook 14-inch");
-    expect(cards().at(-1)).toBe("Delete Design classics collection");
+  it("goes back to the dashboard from an item opened there", () => {
+    renderPage(
+      <Routes>
+        <Route path="/" element={<Link to="/dashboard">Open dashboard</Link>} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/item/:id" element={<ItemDetail />} />
+      </Routes>,
+    );
+    fireEvent.click(screen.getByText("Open dashboard"));
+    fireEvent.click(screen.getByRole("link", { name: /Green velvet sofa/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: "Value breakdown" }));
-    unmount();
+  it("explains an empty dashboard", () => {
+    saveDemoItems([]);
+    renderPage(<Dashboard />);
+    expect(screen.getByText("No items yet")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Insurance report" })).not.toBeInTheDocument();
+  });
+
+  it("keeps charts off the items page and updates the running total when filtered", () => {
     renderPage();
     expect(screen.queryByRole("list", { name: "Value by category" })).not.toBeInTheDocument();
+    expect(screen.getByText("12 items, $4,532.00")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Books" }));
+    expect(screen.getByText("1 item, $95.00")).toBeInTheDocument();
+  });
+
+  it("remembers the sort order", () => {
+    localStorage.setItem("inventorySort", '"priceHigh"');
+    renderPage();
+    const cards = screen.getAllByRole("button", { name: /^Delete / }).map((b) => b.getAttribute("aria-label"));
+    expect(cards[0]).toBe("Delete Green velvet sofa");
+    expect(cards.at(-1)).toBe("Delete Business book collection");
   });
 
   it("ignores a saved sort order it does not know", () => {

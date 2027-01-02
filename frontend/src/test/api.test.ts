@@ -51,6 +51,12 @@ describe("API client", () => {
     await expect(api.get("/items")).rejects.toThrow("Bad Gateway");
   });
 
+  it("explains when the server cannot be reached", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    await expect(api.searchFilters("books", true)).rejects.toThrow("Could not reach the server");
+    await expect(api.login("me@example.com", "secret-pass")).rejects.toThrow("Could not reach the server");
+  });
+
   it("stores both tokens after signing in", async () => {
     fetchMock.mockResolvedValue(json({ accessToken: "a", refreshToken: "r", user: { id: "u", email: "me@example.com" } }));
 

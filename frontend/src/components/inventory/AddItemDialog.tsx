@@ -60,6 +60,7 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [dragging, setDragging] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
   const [suggestError, setSuggestError] = useState("");
   const [applied, setApplied] = useState<AppliedSuggestion | null>(null);
@@ -87,14 +88,23 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
     setApplied(null);
   };
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
+  const addFiles = (files: FileList | null) => {
     if (!files) return;
     const newPhotos: PhotoPreview[] = Array.from(files)
       .filter((file) => file.type.startsWith("image/"))
       .map((file) => ({ file, preview: URL.createObjectURL(file) }));
     setPhotos((prev) => [...prev, ...newPhotos]);
-    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    addFiles(e.target.files);
+    e.target.value = "";
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+    if (!saving) addFiles(e.dataTransfer.files);
   };
 
   const removePhoto = (index: number) => {
@@ -190,8 +200,24 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Photos */}
-          <div className="space-y-2">
+          <div
+            className="space-y-2"
+            onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={handleDrop}
+          >
             <Label>Photos</Label>
+            {photos.length === 0 ? (
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className={`flex w-full flex-col items-center gap-1 rounded-lg border-2 border-dashed px-4 py-7 text-center transition-colors hover:border-primary ${dragging ? "border-primary bg-accent" : "border-border"}`}
+              >
+                <Sparkles className="mb-1 h-6 w-6 text-primary" aria-hidden="true" />
+                <span className="text-sm font-semibold text-foreground">Add a photo and let AI fill in the details</span>
+                <span className="text-xs text-muted-foreground">Drop it here, or click to choose one</span>
+              </button>
+            ) : (
             <div className="flex flex-wrap gap-2">
               {photos.map((photo, i) => (
                 <div key={i} className="relative h-16 w-16 overflow-hidden rounded-md border">
@@ -209,17 +235,17 @@ export function AddItemDialog({ onAdd }: AddItemDialogProps) {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
+                aria-label="Add another photo"
                 className="flex h-16 w-16 items-center justify-center rounded-md border-2 border-dashed border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary"
               >
                 <ImagePlus className="h-5 w-5" />
               </button>
             </div>
+            )}
             {photos.length > 0 && (
                 <Button
                   type="button"
-                  variant="outline"
-                  size="sm"
-                  className="gap-2"
+                  className="w-full gap-2"
                   onClick={handleSuggest}
                   disabled={suggesting}
                 >

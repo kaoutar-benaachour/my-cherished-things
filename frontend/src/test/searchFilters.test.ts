@@ -11,19 +11,19 @@ describe("matchesFilters", () => {
   });
 
   it("combines category, location and price", () => {
-    expect(namesMatching({ category: "Electronics", location: "office", minPrice: 200 })).toEqual(["Ultrabook 14-inch"]);
+    expect(namesMatching({ category: "Electronics", location: "office", minPrice: 200 })).toEqual(["Ultrabook 14-inch", "Wireless headphones"]);
     expect(namesMatching({ category: "Electronics", maxPrice: 100 })).toEqual([]);
   });
 
   it("searches text in the name and notes, ignoring case", () => {
-    expect(namesMatching({ text: "CAMERA" })).toEqual(["Vintage film camera"]);
-    expect(namesMatching({ text: "blanket" })).toEqual(["Cozy reading chair"]);
+    expect(namesMatching({ text: "CAMERA" })).toEqual(["Polaroid instant camera"]);
+    expect(namesMatching({ text: "toolbox" })).toEqual(["Cordless drill"]);
   });
 
   it("filters by company and purchase date", () => {
-    expect(namesMatching({ company: "northstar" })).toEqual(["Vintage film camera", "Automatic field watch"]);
-    expect(namesMatching({ company: "Marlow and Co" })).toEqual(["Cozy reading chair"]);
-    expect(namesMatching({ dateFrom: "2025-03-01", dateTo: "2025-03-31" })).toEqual(["Vintage film camera"]);
+    expect(namesMatching({ company: "northstar" })).toEqual(["Polaroid instant camera"]);
+    expect(namesMatching({ company: "Marlow and Co" })).toEqual(["Green velvet sofa", "Black wooden chair"]);
+    expect(namesMatching({ dateFrom: "2026-05-01", dateTo: "2026-05-31" })).toEqual(["Ultrabook 14-inch"]);
   });
 
   it("never matches an item without a date when a date filter is set", () => {

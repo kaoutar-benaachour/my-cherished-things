@@ -16,7 +16,7 @@ describe("itemsToCsv", () => {
     const lines = itemsToCsv(DEMO_ITEMS).split("\r\n");
     expect(lines).toHaveLength(DEMO_ITEMS.length + 1);
     expect(lines[0]).toMatch(/^Name,Category,Price \(USD\),Date/);
-    expect(lines[1]).toContain("Vintage film camera,Collectibles,189.00,2025-03-14");
+    expect(lines[1]).toContain("Green velvet sofa,Furniture,1290.00,2026-11-14");
   });
 
   it("quotes commas, quotes and line breaks", () => {
@@ -52,8 +52,8 @@ describe("report page", () => {
     window.print = vi.fn();
     renderReport();
     expect(screen.getAllByRole("article")).toHaveLength(DEMO_ITEMS.length);
-    expect(within(screen.getByRole("table")).getByRole("row", { name: /^Total 5 \$1,609\.00$/ })).toBeInTheDocument();
-    expect(screen.getByText("March 14, 2025")).toBeInTheDocument();
+    expect(within(screen.getByRole("table")).getByRole("row", { name: /^Total 12 \$4,532\.00$/ })).toBeInTheDocument();
+    expect(screen.getByText("November 14, 2026")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /print or save as pdf/i }));
     await waitFor(() => expect(window.print).toHaveBeenCalledTimes(1));
