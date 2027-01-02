@@ -5,11 +5,15 @@ import { prismaMock, resetPrismaMock } from "./helpers.js";
 vi.mock("../src/lib/prisma.js", async () => ({ default: (await import("./helpers.js")).prismaMock }));
 
 const { default: app } = await import("../src/app.js");
+const { resetRateLimits } = await import("../src/middleware/rateLimit.js");
 const { hashPassword, signRefreshToken } = await import("../src/services/auth.service.js");
 
 const user = { id: "user-1", email: "owner@example.com" };
 
-beforeEach(() => resetPrismaMock());
+beforeEach(() => {
+  resetPrismaMock();
+  resetRateLimits();
+});
 
 describe("POST /api/auth/register", () => {
   it("requires an email and a password", async () => {
@@ -69,6 +73,24 @@ describe("POST /api/auth/login", () => {
     expect(res.status).toBe(200);
     expect(res.body.accessToken).toEqual(expect.any(String));
     expect(res.body.user).toEqual(user);
+  });
+});
+
+describe("sign-in limits", () => {
+  it("blocks sign-in after too many attempts", async () => {
+    prismaMock.user.findUnique.mockResolvedValue(null);
+    const attempt = () => request(app).post("/api/auth/login").send({ email: user.email, password: "guess" });
+    for (let i = 0; i < 20; i++) expect((await attempt()).status).toBe(401);
+
+    const blocked = await attempt();
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error).toMatch(/too many sign-in attempts/i);
+  });
+
+  it("blocks creating many accounts from one address", async () => {
+    const attempt = () => request(app).post("/api/auth/register").send({});
+    for (let i = 0; i < 10; i++) expect((await attempt()).status).toBe(400);
+    expect((await attempt()).status).toBe(429);
   });
 });
 

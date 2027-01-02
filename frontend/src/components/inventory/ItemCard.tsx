@@ -3,10 +3,11 @@ import { Trash2, MapPin, Calendar, Building2, Phone, Hash, Tag, Eye } from "luci
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
+import { DeleteItemDialog } from "@/components/inventory/DeleteItemDialog";
 
 interface ItemCardProps {
   item: InventoryItem;
-  onDelete: (id: string) => void;
+  onDelete: (id: string) => Promise<unknown>;
   index: number;
 }
 
@@ -68,14 +69,16 @@ export function ItemCard({ item, onDelete, index }: ItemCardProps) {
             >
               <Eye className="h-3.5 w-3.5" />
             </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 text-muted-foreground hover:text-destructive"
-              onClick={(e) => { e.stopPropagation(); onDelete(item.id); }}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
+            <DeleteItemDialog item={item} onDelete={onDelete}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                aria-label={`Delete ${item.name}`}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </DeleteItemDialog>
           </div>
         </div>
 

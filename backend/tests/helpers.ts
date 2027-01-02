@@ -17,8 +17,10 @@ export const prismaMock = {
   },
   photo: {
     findFirst: vi.fn(),
+    findMany: vi.fn(),
     create: vi.fn(),
     delete: vi.fn(),
+    deleteMany: vi.fn(),
   },
 };
 

@@ -3,17 +3,25 @@ import { CATEGORY_ICONS, formatCurrency } from "@/lib/inventory";
 import { useInventory } from "@/hooks/useInventory";
 import { Button } from "@/components/ui/button";
 import { EditItemDialog } from "@/components/inventory/EditItemDialog";
+import { DeleteItemDialog } from "@/components/inventory/DeleteItemDialog";
+import { LoadStatus } from "@/components/inventory/LoadStatus";
 import { ArrowLeft, MapPin, Calendar, Building2, Phone, Hash, Tag, Trash2, Package } from "lucide-react";
 import { motion } from "framer-motion";
-import { useToast } from "@/hooks/use-toast";
 
 const ItemDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { allItems, remove, update } = useInventory();
-  const { toast } = useToast();
+  const { allItems, isLoading, loadError, reload, remove, update } = useInventory();
 
   const item = allItems.find((i) => i.id === id);
+
+  if (isLoading || loadError) {
+    return (
+      <div className="min-h-screen bg-background">
+        <LoadStatus error={loadError} onRetry={reload} />
+      </div>
+    );
+  }
 
   if (!item) {
     return (
@@ -30,12 +38,6 @@ const ItemDetail = () => {
 
   const emoji = CATEGORY_ICONS[item.category] || "📦";
 
-  const handleDelete = () => {
-    remove(item.id);
-    toast({ title: "Item deleted", description: `${item.name} has been removed.` });
-    navigate("/");
-  };
-
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -45,10 +47,12 @@ const ItemDetail = () => {
             <ArrowLeft className="h-4 w-4" /> Back
           </Button>
           <div className="flex items-center gap-2">
-            <EditItemDialog item={item} onUpdate={(id, formData) => update(id, formData)} />
-            <Button variant="outline" size="sm" className="gap-2 text-destructive hover:bg-destructive hover:text-destructive-foreground" onClick={handleDelete}>
-              <Trash2 className="h-3.5 w-3.5" /> Delete
-            </Button>
+            <EditItemDialog item={item} onUpdate={update} />
+            <DeleteItemDialog item={item} onDelete={remove} onDeleted={() => navigate("/")}>
+              <Button variant="outline" size="sm" className="gap-2 text-destructive hover:bg-destructive hover:text-destructive-foreground">
+                <Trash2 className="h-3.5 w-3.5" /> Delete
+              </Button>
+            </DeleteItemDialog>
           </div>
         </div>
       </header>
