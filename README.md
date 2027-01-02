@@ -47,6 +47,7 @@ Both parts are deployed on Vercel; the API runs as a serverless function.
 - Sign-in is limited to 20 attempts per address every 10 minutes, and sign-up to 10 per hour (counted in memory, per server instance)
 - Every API query is limited to the signed-in user's own items
 - A browser-only demo mode with sample data, no account needed
+- Light and dark mode: follows the device's setting, with a switch that is remembered
 - A health check that queries the database; a Vercel cron job calls it every 3 days so the free Supabase database does not pause
 
 ## API
