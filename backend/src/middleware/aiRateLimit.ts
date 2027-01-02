@@ -1,30 +1,9 @@
-import { Request, Response, NextFunction } from "express";
-import { AppError } from "../lib/errors.js";
+import { rateLimit } from "./rateLimit.js";
 
 const TEN_MINUTES = 10 * 60 * 1000;
 const ONE_DAY = 24 * 60 * 60 * 1000;
-const limiters: Map<string, number[]>[] = [];
 
-// Best-effort limits: counts live in memory, per server instance.
 // Gemini's own free quota is the hard limit, and it never bills.
-function rateLimit(options: { max: number; windowMs: number; key: (req: Request) => string; message: string }) {
-  const recent = new Map<string, number[]>();
-  limiters.push(recent);
-
-  return (req: Request, _res: Response, next: NextFunction) => {
-    const key = options.key(req);
-    const now = Date.now();
-    const timestamps = (recent.get(key) ?? []).filter((t) => now - t < options.windowMs);
-
-    if (timestamps.length >= options.max) {
-      throw new AppError(429, options.message);
-    }
-
-    timestamps.push(now);
-    recent.set(key, timestamps);
-    next();
-  };
-}
 
 // Signed-in users: 20 requests per 10 minutes each, shared by all AI features.
 export const aiRateLimit = rateLimit({
@@ -51,8 +30,3 @@ const demoDailyCap = rateLimit({
 });
 
 export const demoAiRateLimit = [demoPerVisitor, demoDailyCap];
-
-// Used by the tests to start each test with no history.
-export function resetAiRateLimit() {
-  for (const recent of limiters) recent.clear();
-}

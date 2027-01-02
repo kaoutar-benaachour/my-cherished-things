@@ -55,7 +55,13 @@ export async function createItem(
   data: CreateItemInput,
   files?: Express.Multer.File[]
 ) {
-  const item = await prisma.item.create({
+  // Upload first: if a photo fails, no item is created, so trying again
+  // does not leave a duplicate.
+  const photos = await Promise.all(
+    (files ?? []).map((file) => uploadFile(file.buffer, file.originalname, file.mimetype))
+  );
+
+  return prisma.item.create({
     data: {
       name: data.name,
       category: data.category,
@@ -68,21 +74,8 @@ export async function createItem(
       clientCode: data.clientCode || "",
       clientPhone: data.clientPhone || "",
       userId,
+      photos: { create: photos },
     },
-  });
-
-  if (files && files.length > 0) {
-    const photoPromises = files.map(async (file) => {
-      const { key, url } = await uploadFile(file.buffer, file.originalname, file.mimetype);
-      return prisma.photo.create({
-        data: { key, url, itemId: item.id },
-      });
-    });
-    await Promise.all(photoPromises);
-  }
-
-  return prisma.item.findUnique({
-    where: { id: item.id },
     include: { photos: { select: { id: true, url: true } } },
   });
 }
@@ -91,7 +84,8 @@ export async function updateItem(
   id: string,
   userId: string,
   data: UpdateItemInput,
-  files?: Express.Multer.File[]
+  files?: Express.Multer.File[],
+  removePhotoIds: string[] = []
 ) {
   const existing = await prisma.item.findFirst({ where: { id, userId } });
   if (!existing) return null;
@@ -120,6 +114,18 @@ export async function updateItem(
       });
     });
     await Promise.all(photoPromises);
+  }
+
+  if (removePhotoIds.length > 0) {
+    // Matching on itemId keeps other items' photos out of reach.
+    const removed = await prisma.photo.findMany({ where: { id: { in: removePhotoIds }, itemId: id } });
+    await prisma.photo.deleteMany({ where: { id: { in: removed.map((photo) => photo.id) } } });
+    // The photos are already gone for the user, so a storage failure only
+    // leaves an unused file behind. Log it instead of failing the update.
+    const results = await Promise.allSettled(removed.map((photo) => deleteFile(photo.key)));
+    for (const result of results) {
+      if (result.status === "rejected") console.error("Could not delete photo file:", result.reason);
+    }
   }
 
   return prisma.item.findUnique({

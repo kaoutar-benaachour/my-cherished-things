@@ -10,8 +10,9 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { Pencil, ImagePlus, X } from "lucide-react";
+import { Pencil, ImagePlus, X, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { preparePhotos } from "@/lib/photos";
 
 interface PhotoPreview {
   file: File;
@@ -20,7 +21,7 @@ interface PhotoPreview {
 
 interface EditItemDialogProps {
   item: InventoryItem;
-  onUpdate: (id: string, formData: FormData) => void;
+  onUpdate: (id: string, formData: FormData) => Promise<unknown>;
 }
 
 export function EditItemDialog({ item, onUpdate }: EditItemDialogProps) {
@@ -39,9 +40,13 @@ export function EditItemDialog({ item, onUpdate }: EditItemDialogProps) {
   const [clientPhone, setClientPhone] = useState(item.clientPhone);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const handleOpenChange = (isOpen: boolean) => {
+    if (saving) return;
     if (isOpen) {
+      setSaveError("");
       setName(item.name);
       setCategory(item.category);
       setLocation(item.location);
@@ -80,9 +85,9 @@ export function EditItemDialog({ item, onUpdate }: EditItemDialogProps) {
     });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || saving) return;
 
     const formData = new FormData();
     formData.append("name", name.trim());
@@ -95,11 +100,23 @@ export function EditItemDialog({ item, onUpdate }: EditItemDialogProps) {
     formData.append("articlePrice", articlePrice || "0");
     formData.append("clientCode", clientCode.trim());
     formData.append("clientPhone", clientPhone.trim());
-    newPhotos.forEach((p) => formData.append("photos", p.file));
+    item.photos
+      .filter((photo) => !existingPhotos.some((kept) => kept.id === photo.id))
+      .forEach((photo) => formData.append("removePhotoIds", photo.id));
 
-    onUpdate(item.id, formData);
-    toast({ title: "Item updated", description: `${name.trim()} has been saved.` });
-    setOpen(false);
+    setSaving(true);
+    setSaveError("");
+    try {
+      const files = await preparePhotos(newPhotos.map((p) => p.file));
+      files.forEach((file) => formData.append("photos", file));
+      await onUpdate(item.id, formData);
+      toast({ title: "Item updated", description: `${name.trim()} has been saved.` });
+      setOpen(false);
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "Could not save the item");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -121,7 +138,7 @@ export function EditItemDialog({ item, onUpdate }: EditItemDialogProps) {
               {existingPhotos.map((photo, i) => (
                 <div key={photo.id} className="relative h-16 w-16 overflow-hidden rounded-md border">
                   <img src={photo.url} alt="" className="h-full w-full object-cover" />
-                  <button type="button" onClick={() => removeExistingPhoto(i)} className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground">
+                  <button type="button" onClick={() => removeExistingPhoto(i)} aria-label="Remove photo" className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground">
                     <X className="h-3 w-3" />
                   </button>
                 </div>
@@ -129,7 +146,7 @@ export function EditItemDialog({ item, onUpdate }: EditItemDialogProps) {
               {newPhotos.map((photo, i) => (
                 <div key={`new-${i}`} className="relative h-16 w-16 overflow-hidden rounded-md border">
                   <img src={photo.preview} alt="" className="h-full w-full object-cover" />
-                  <button type="button" onClick={() => removeNewPhoto(i)} className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground">
+                  <button type="button" onClick={() => removeNewPhoto(i)} aria-label="Remove photo" className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground">
                     <X className="h-3 w-3" />
                   </button>
                 </div>
@@ -207,7 +224,11 @@ export function EditItemDialog({ item, onUpdate }: EditItemDialogProps) {
             <Textarea id="edit-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
           </div>
 
-          <Button type="submit" className="w-full">Save Changes</Button>
+          {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
+          <Button type="submit" className="w-full gap-2" disabled={saving}>
+            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+            {saving ? "Saving…" : "Save Changes"}
+          </Button>
         </form>
       </DialogContent>
     </Dialog>

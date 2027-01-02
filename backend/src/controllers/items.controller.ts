@@ -73,8 +73,19 @@ export async function update(req: Request, res: Response) {
     data.articlePrice = parseFloat(req.body.articlePrice) || 0;
   }
 
+  // Sent once per photo to remove: one value arrives as a string, several as an array.
+  const removePhotoIds = [req.body.removePhotoIds ?? []]
+    .flat()
+    .filter((id): id is string => typeof id === "string");
+
   const files = req.files as Express.Multer.File[] | undefined;
-  const item = await itemsService.updateItem(String(req.params.id), req.user!.userId, data, files);
+  const item = await itemsService.updateItem(
+    String(req.params.id),
+    req.user!.userId,
+    data,
+    files,
+    removePhotoIds
+  );
   if (!item) {
     throw new AppError(404, "Item not found");
   }

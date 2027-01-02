@@ -4,6 +4,7 @@ import { SearchAndFilter } from "@/components/inventory/SearchAndFilter";
 import { AddItemDialog } from "@/components/inventory/AddItemDialog";
 import { ItemCard } from "@/components/inventory/ItemCard";
 import { EmptyState } from "@/components/inventory/EmptyState";
+import { LoadStatus } from "@/components/inventory/LoadStatus";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,9 @@ import { useState } from "react";
 const Index = () => {
   const {
     items,
+    isLoading,
+    loadError,
+    reload,
     search,
     setSearch,
     categoryFilter,
@@ -98,7 +102,9 @@ const Index = () => {
           </div>
         </div>
 
-        {items.length === 0 ? (
+        {isLoading || loadError ? (
+          <LoadStatus error={loadError} onRetry={reload} />
+        ) : items.length === 0 ? (
           <EmptyState hasFilter={!!search || categoryFilter !== "All" || !!aiSearch} />
         ) : (
           <motion.div
