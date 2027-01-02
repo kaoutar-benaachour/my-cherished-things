@@ -6,9 +6,13 @@ A full-stack inventory app for keeping track of personal belongings. Each item r
 
 ![The Vaultivo main page, with search, categories and item photos](docs/screenshots/home.jpg)
 
-| Dashboard | Item page | Sign-in page |
-| --- | --- | --- |
-| ![Total value, value by category and location, and the most valuable items](docs/screenshots/dashboard.jpg) | ![An item with its photos and details](docs/screenshots/item.jpg) | ![The sign-in page, with a button to try the demo](docs/screenshots/login.jpg) |
+| Dashboard | Dark mode |
+| --- | --- |
+| ![Total value, value by category and location, and the most valuable items](docs/screenshots/dashboard.jpg) | ![The items page in dark mode](docs/screenshots/dark.jpg) |
+
+| Item page | Sign-in page |
+| --- | --- |
+| ![An item with its photos and details](docs/screenshots/item.jpg) | ![The sign-in page, with a button to try the demo](docs/screenshots/login.jpg) |
 
 On the sign-in page, either:
 
