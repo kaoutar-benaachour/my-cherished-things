@@ -35,6 +35,7 @@ Both parts are deployed on Vercel; the API runs as a serverless function.
 - AI photo suggestions: Gemini suggests an item's name, category, description and value from its photo (signed-in users)
 - AI search: type a sentence such as "electronics in the office over $200" and Gemini turns it into filters, shown as chips you can clear. Gemini sees only the sentence, never your items. Both AI features use the free tier and share a limit of 20 requests per user every 10 minutes. In the demo they need no account and are limited to 15 requests per visitor every 10 minutes and 250 a day for all demo visitors together
 - Total value of the inventory, with a breakdown by category and location
+- Insurance report of the whole inventory, with photos and subtotals by category: print it, save it as a PDF, or download a CSV
 - Sorting by price, name, date or most recently added; the choice is remembered in the browser
 - Search across name, notes and location, a category filter, and grid or list views
 - Sign-in is limited to 20 attempts per address every 10 minutes, and sign-up to 10 per hour (counted in memory, per server instance)
