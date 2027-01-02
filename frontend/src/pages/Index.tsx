@@ -4,16 +4,21 @@ import { SearchAndFilter } from "@/components/inventory/SearchAndFilter";
 import { AddItemDialog } from "@/components/inventory/AddItemDialog";
 import { ItemCard } from "@/components/inventory/ItemCard";
 import { EmptyState } from "@/components/inventory/EmptyState";
+import { ValueBreakdown } from "@/components/inventory/ValueBreakdown";
 import { LoadStatus } from "@/components/inventory/LoadStatus";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { LogOut, LayoutGrid, List, RotateCcw } from "lucide-react";
 import { useState } from "react";
+import { formatCurrency } from "@/lib/inventory";
+import { SORT_OPTIONS, totalValue, type SortKey } from "@/lib/insights";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const Index = () => {
   const {
     items,
+    allItems,
     isLoading,
     loadError,
     reload,
@@ -21,6 +26,8 @@ const Index = () => {
     setSearch,
     categoryFilter,
     setCategoryFilter,
+    sort,
+    setSort,
     aiSearch,
     runAiSearch,
     clearAiSearch,
@@ -62,10 +69,17 @@ const Index = () => {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
-        <StatsBar
-          totalItems={stats.totalItems}
-          categories={stats.categories}
-        />
+        {/* Left out until the items have loaded, so it never shows a false $0. */}
+        {!isLoading && !loadError && (
+          <>
+            <StatsBar
+              totalItems={stats.totalItems}
+              categories={stats.categories}
+              totalValue={stats.totalValue}
+            />
+            <ValueBreakdown items={allItems} />
+          </>
+        )}
 
         <div className="flex items-center justify-between gap-4">
           <div className="flex-1">
@@ -102,6 +116,24 @@ const Index = () => {
           </div>
         </div>
 
+        {items.length > 0 && (
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {items.length} item{items.length !== 1 ? "s" : ""}, {formatCurrency(totalValue(items))}
+            </p>
+            <Select value={sort} onValueChange={(value) => setSort(value as SortKey)}>
+              <SelectTrigger className="w-48 shrink-0" aria-label="Sort items">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(SORT_OPTIONS).map(([key, label]) => (
+                  <SelectItem key={key} value={key}>{label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
         {isLoading || loadError ? (
           <LoadStatus error={loadError} onRetry={reload} />
         ) : items.length === 0 ? (
@@ -121,13 +153,6 @@ const Index = () => {
               ))}
             </AnimatePresence>
           </motion.div>
-        )}
-
-        {/* Footer summary */}
-        {items.length > 0 && (
-          <div className="border-t pt-4 text-center text-xs text-muted-foreground">
-            Showing {items.length} item{items.length !== 1 ? "s" : ""}
-          </div>
         )}
       </main>
     </div>
