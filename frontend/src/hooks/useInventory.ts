@@ -4,6 +4,8 @@ import { api } from "@/lib/api";
 import { InventoryItem } from "@/lib/inventory";
 import { matchesFilters, type SearchFilters } from "@/lib/searchFilters";
 import { formDataToDemoItem, getDemoItems, resetDemoItems, saveDemoItems } from "@/lib/demoInventory";
+import { isSortKey, sortItems, totalValue, type SortKey } from "@/lib/insights";
+import { useStoredState } from "@/hooks/useStoredState";
 import { useAuth } from "@/contexts/AuthContext";
 
 export function useInventory() {
@@ -15,6 +17,8 @@ export function useInventory() {
     [isDemo, user?.email]
   );
   const [search, setSearch] = useState("");
+  // Remembered, so the order survives opening an item and coming back.
+  const [sort, setSort] = useStoredState<SortKey>("inventorySort", "added", isSortKey);
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
   // Filters from the AI search, and the sentence they came from.
   const [aiSearch, setAiSearch] = useState<{ query: string; filters: SearchFilters } | null>(null);
@@ -111,7 +115,7 @@ export function useInventory() {
   );
 
   const filtered = useMemo(() => {
-    return items.filter((item) => {
+    const matching = items.filter((item) => {
       const matchesSearch =
         !search ||
         item.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -121,7 +125,8 @@ export function useInventory() {
       const matchesAi = !aiSearch || matchesFilters(item, aiSearch.filters);
       return matchesSearch && matchesCategory && matchesAi;
     });
-  }, [items, search, categoryFilter, aiSearch]);
+    return sortItems(matching, sort);
+  }, [items, search, categoryFilter, aiSearch, sort]);
 
   const categories = useMemo(() => {
     const cats = new Set(items.map((i) => i.category));
@@ -132,6 +137,7 @@ export function useInventory() {
     return {
       totalItems: items.length,
       categories: new Set(items.map((i) => i.category)).size,
+      totalValue: totalValue(items),
     };
   }, [items]);
 
@@ -145,6 +151,8 @@ export function useInventory() {
     setSearch,
     categoryFilter,
     setCategoryFilter,
+    sort,
+    setSort,
     aiSearch,
     runAiSearch,
     clearAiSearch,
