@@ -37,4 +37,11 @@ describe("demo inventory", () => {
     expect(item.photos).toHaveLength(previous.photos.length + 1);
     expect(item.photos.at(-1)?.url).toMatch(/^data:image\/png;base64,/);
   });
+
+  it("drops the photos marked for removal", async () => {
+    const previous = DEMO_ITEMS[0];
+    const form = new FormData();
+    form.append("removePhotoIds", previous.photos[0].id);
+    expect((await formDataToDemoItem(form, previous)).photos).toEqual([]);
+  });
 });

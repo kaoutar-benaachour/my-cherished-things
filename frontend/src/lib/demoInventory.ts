@@ -21,7 +21,12 @@ export function getDemoItems(): InventoryItem[] {
 }
 
 export function saveDemoItems(items: InventoryItem[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  } catch {
+    // Browsers allow about 5 MB, which photos can fill.
+    throw new Error("The demo is out of space in this browser. Remove some photos or reset the demo.");
+  }
 }
 
 export function resetDemoItems() {
@@ -39,9 +44,11 @@ export async function formDataToDemoItem(formData: FormData, previous?: Inventor
       reader.readAsDataURL(file);
     }),
   })));
+  const removedPhotoIds = formData.getAll("removePhotoIds");
+  const keptPhotos = (previous?.photos ?? []).filter((photo) => !removedPhotoIds.includes(photo.id));
   return {
     id: previous?.id ?? crypto.randomUUID(), name: value("name"), category: value("category"),
-    location: value("location"), notes: value("notes"), photos: [...(previous?.photos ?? []), ...uploadedPhotos],
+    location: value("location"), notes: value("notes"), photos: [...keptPhotos, ...uploadedPhotos],
     date: value("date"), clientCompany: value("clientCompany"), reference: value("reference"),
     articlePrice: Number(value("articlePrice")) || 0, clientCode: value("clientCode"), clientPhone: value("clientPhone"),
     createdAt: previous?.createdAt ?? new Date().toISOString(),

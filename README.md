@@ -31,10 +31,11 @@ Both parts are deployed on Vercel; the API runs as a serverless function.
 
 - Sign-up and sign-in with short-lived access tokens, refreshed automatically by the frontend; passwords need at least 8 characters
 - Items with name, category, location, notes, date, value, reference and client details
-- Multiple photos per item, uploaded with the item (images only, up to 10 MB each)
+- Multiple photos per item, uploaded with the item (images only, up to 10 at a time). Large photos are shrunk in the browser before upload, to fit the host's request limit
 - AI photo suggestions: Gemini suggests an item's name, category, description and value from its photo (signed-in users)
 - AI search: type a sentence such as "electronics in the office over $200" and Gemini turns it into filters, shown as chips you can clear. Gemini sees only the sentence, never your items. Both AI features use the free tier and share a limit of 20 requests per user every 10 minutes. In the demo they need no account and are limited to 15 requests per visitor every 10 minutes and 250 a day for all demo visitors together
 - Search across name, notes and location, a category filter, and grid or list views
+- Sign-in is limited to 20 attempts per address every 10 minutes, and sign-up to 10 per hour (counted in memory, per server instance)
 - Every API query is limited to the signed-in user's own items
 - A browser-only demo mode with sample data, no account needed
 - A health check that queries the database; a Vercel cron job calls it every 3 days so the free Supabase database does not pause
